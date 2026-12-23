@@ -57,9 +57,9 @@ final class RowInsertEdits
     }
 
     /**
-     * Validates new rows and returns the edit that inserts them before the row at rowIndex, or after the
-     * last row when rowIndex is the row count, computed against the current index; no edit when there are
-     * no rows.
+     * Validates new rows and returns the edit that inserts them right after the row before rowIndex, or
+     * right before the first row when rowIndex is 0, computed against the current index; no edit when there
+     * are no rows.
      */
     List<TextEdit> plan(final String tableKey, final DatasetTable table, final int rowIndex,
             final List<List<String>> rows)
@@ -159,37 +159,38 @@ final class RowInsertEdits
     }
 
     /**
-     * Returns the edits that insert the texts of new rows before the row at rowIndex, after the last row and
-     * the comments that follow it on its line when rowIndex is the row count, or into the table's empty
-     * element or the root when it has no rows.
+     * Returns the edits that insert the texts of new rows after the row before rowIndex and the comments that
+     * follow it on its line, right before the first row when rowIndex is 0, or into the table's empty element
+     * or the root when it has no rows. A comment on a line of its own above the row at rowIndex stays above
+     * that row.
      */
     private List<TextEdit> insertEdits(final String tableKey, final List<FlatXmlElement> rowElements,
             final int rowIndex, final List<String> rowTexts)
     {
         final String delimiter = layout.getLineDelimiter();
         final List<TextEdit> edits;
-        if (rowIndex < rowElements.size())
+        if (rowIndex > 0)
         {
-            final FlatXmlElement anchor = rowElements.get(rowIndex);
-            final String indent = layout.indentOf(anchor);
-            final StringBuilder insertText = new StringBuilder();
-            for (final String rowText : rowTexts)
-            {
-                insertText.append(rowText).append(delimiter).append(indent);
-            }
-            edits = List.of(new InsertEdit(anchor.offset(), insertText.toString()));
-        }
-        else if (!rowElements.isEmpty())
-        {
-            final FlatXmlElement last = rowElements.get(rowElements.size() - 1);
-            final String indent = layout.indentOf(last);
+            final FlatXmlElement previous = rowElements.get(rowIndex - 1);
+            final String indent = layout.indentOf(previous);
             final StringBuilder insertText = new StringBuilder();
             for (final String rowText : rowTexts)
             {
                 insertText.append(delimiter).append(indent).append(rowText);
             }
-            final int insertOffset = layout.endIncludingTrailingComments(last);
+            final int insertOffset = layout.endIncludingTrailingComments(previous);
             edits = List.of(new InsertEdit(insertOffset, insertText.toString()));
+        }
+        else if (!rowElements.isEmpty())
+        {
+            final FlatXmlElement first = rowElements.get(0);
+            final String indent = layout.indentOf(first);
+            final StringBuilder insertText = new StringBuilder();
+            for (final String rowText : rowTexts)
+            {
+                insertText.append(rowText).append(delimiter).append(indent);
+            }
+            edits = List.of(new InsertEdit(first.offset(), insertText.toString()));
         }
         else if (!index.getMarkerElements(tableKey).isEmpty())
         {

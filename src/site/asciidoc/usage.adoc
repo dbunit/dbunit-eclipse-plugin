@@ -204,6 +204,9 @@ The row commands act on every row that has a selected cell.
 *Duplicate Rows* inserts copies of the rows after the last of them.
 A comment that follows a row at the end of its line stays behind that row when you duplicate or move the row
 or insert one after it, and a copy does not get the comment.
+*Insert Row Above* and *Insert Row Below* put a new row right after the row before it,
+so a comment on a line of its own above the next row stays above that row.
+A new first row goes right before the old one.
 *Move Rows Up* and *Move Rows Down* move one block of adjacent rows past its neighbor.
 To move rows any distance, drag a row number and drop it between two rows; a line shows where the rows will go.
 To move several adjacent rows, select them by their row numbers first, then drag any one of the numbers.
