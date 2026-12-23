@@ -119,6 +119,41 @@ class RowEditsTest
     }
 
     @Test
+    void testDuplicateEdits_whenACommentFollowsTheRowOnItsLine_insertsTheCopyAfterTheComment()
+            throws Exception
+    {
+        final String commentedBob = "  <USERS ID=\"1\" NAME=\"Bob\"/> <!-- parent -->\n";
+
+        assertThat(duplicated(dataset(commentedBob, ALICE), 0))
+                .as("The comment must stay behind its row, and the copy must not get it.")
+                .isEqualTo(dataset(commentedBob, BOB, ALICE));
+    }
+
+    @Test
+    void testDuplicateEdits_whenCommentsFollowRowsThatAreNotAdjacent_insertsTheCopiesAfterTheLastComment()
+            throws Exception
+    {
+        final String commentedBob = "  <USERS ID=\"1\" NAME=\"Bob\"/> <!-- parent -->\n";
+        final String commentedCarl =
+                "  <USERS ID=\"3\" NAME=\"Carl\"/><!-- child --> <!-- of\n    Bob -->\n";
+
+        assertThat(duplicated(dataset(commentedBob, ALICE, commentedCarl, ORDER), 0, 2))
+                .as("Every comment must stay behind its row, a comment of two lines included.")
+                .isEqualTo(dataset(commentedBob, ALICE, commentedCarl, BOB, CARL, ORDER));
+    }
+
+    @Test
+    void testDuplicateEdits_whenAnElementFollowsTheCommentOnTheLine_insertsTheCopyRightAfterTheRow()
+            throws Exception
+    {
+        final String result =
+                duplicated("<dataset><USERS ID=\"1\"/><!-- next --><USERS ID=\"2\"/></dataset>", 0);
+
+        assertThat(result).as("A comment before another element may belong to that element.").isEqualTo(
+                "<dataset><USERS ID=\"1\"/>\n<USERS ID=\"1\"/><!-- next --><USERS ID=\"2\"/></dataset>");
+    }
+
+    @Test
     void testDuplicateEdits_whenTheRowsAreNotInOrder_copiesThemInRowOrder() throws Exception
     {
         assertThat(duplicated(TEXT, 2, 0)).as("The selection is sorted first.")

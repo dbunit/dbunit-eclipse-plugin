@@ -105,6 +105,46 @@ class RowInsertEditsTest
     }
 
     @Test
+    void testPlan_whenACommentFollowsTheLastRowOnItsLine_putsTheRowsAfterTheComment() throws Exception
+    {
+        final String commented = TEXT.replace("NAME=\"Alice\"/>\n", "NAME=\"Alice\"/> <!-- child -->\n");
+
+        final String result =
+                result(ParsedDataset.of(commented), "USERS", 2, List.of(row("3", "Carl"), row("4", "Dora")));
+
+        assertThat(result).as("The comment must stay behind the row that it follows.")
+                .isEqualTo(commented.replace("<!-- child -->\n", "<!-- child -->\n"
+                        + "  <USERS ID=\"3\" NAME=\"Carl\"/>\n  <USERS ID=\"4\" NAME=\"Dora\"/>\n"));
+    }
+
+    @Test
+    void testPlan_whenACommentFollowsTheLastRowAndTheLineDelimiterIsCrLf_putsTheRowAfterTheComment()
+            throws Exception
+    {
+        final String commented = TEXT.replace("NAME=\"Alice\"/>\n", "NAME=\"Alice\"/> <!-- child -->\n")
+                .replace("\n", "\r\n");
+        final ParsedDataset parsed = ParsedDataset.of(commented, FlatXmlOptions.DBUNIT_DEFAULTS, "\r\n");
+
+        final String result = result(parsed, "USERS", 2, List.of(row("3", "Carl")));
+
+        assertThat(result).as("The new row must get a line of its own after the comment.")
+                .isEqualTo(commented.replace("<!-- child -->\r\n",
+                        "<!-- child -->\r\n  <USERS ID=\"3\" NAME=\"Carl\"/>\r\n"));
+    }
+
+    @Test
+    void testPlan_whenACommentFollowsTheRowBeforeTheNewOne_putsTheRowAfterTheComment() throws Exception
+    {
+        final String commented = TEXT.replace("NAME=\"Bob\"/>\n", "NAME=\"Bob\"/> <!-- parent -->\n");
+
+        final String result = result(ParsedDataset.of(commented), "USERS", 1, List.of(row("3", "Carl")));
+
+        assertThat(result).as("The new row must come after the comment of the row above it.")
+                .isEqualTo(commented.replace("<!-- parent -->\n",
+                        "<!-- parent -->\n  <USERS ID=\"3\" NAME=\"Carl\"/>\n"));
+    }
+
+    @Test
     void testPlan_whenSeveralRowsAreInserted_writesThemInOrderBeforeTheAnchor() throws Exception
     {
         final String result =
