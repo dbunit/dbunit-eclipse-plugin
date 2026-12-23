@@ -20,10 +20,14 @@
  */
 package org.dbunit.eclipse.dataset.ui.actions;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.dbunit.eclipse.dataset.ui.DatasetImages;
 import org.dbunit.eclipse.dataset.ui.Messages;
 import org.dbunit.eclipse.dataset.ui.grid.DatasetGridContext;
 import org.dbunit.eclipse.dataset.ui.grid.GridSelection;
+import org.eclipse.swt.graphics.Rectangle;
 
 /**
  * Inserts copies of the selected rows directly after them, in their order, and selects the new block.
@@ -49,14 +53,32 @@ public final class DuplicateRowsAction extends GridAction
     {
         final GridSelection selection = context.getSelection();
         final int[] rowIndexes = selection.rowIndexes().stream().mapToInt(Integer::intValue).toArray();
-        final int newBlockStart = selection.lastRowIndex() + 1;
+        final List<Rectangle> selectedRegions = context.getSelectedRegions();
         final boolean applied = context.executeEdit(
                 () -> context.getDatasetDocument().duplicateRows(selection.tableKey(), rowIndexes));
         if (applied)
         {
-            context.selectRegion(selection.firstColumnIndex(), newBlockStart, selection.columnSpan(),
-                    rowIndexes.length);
+            selectCopies(context, selection, selectedRegions);
         }
+    }
+
+    /**
+     * Selects the cells of the copies whose originals were selected. The copies are adjacent, in row order,
+     * right after the last selected row. Every row of a selected region is a selected row, so the copies of
+     * a region's rows are adjacent too.
+     */
+    private static void selectCopies(final DatasetGridContext context, final GridSelection selection,
+            final List<Rectangle> selectedRegions)
+    {
+        final int firstCopyRowIndex = selection.lastRowIndex() + 1;
+        final List<Rectangle> copiedRegions = new ArrayList<>();
+        for (final Rectangle region : selectedRegions)
+        {
+            final int positionAmongSelectedRows = selection.rowIndexes().indexOf(region.y);
+            final int copyRowIndex = firstCopyRowIndex + positionAmongSelectedRows;
+            copiedRegions.add(new Rectangle(region.x, copyRowIndex, region.width, region.height));
+        }
+        context.selectRegions(copiedRegions);
     }
 
     @Override

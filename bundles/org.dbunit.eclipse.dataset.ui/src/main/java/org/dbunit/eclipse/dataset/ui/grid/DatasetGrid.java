@@ -21,7 +21,10 @@
 package org.dbunit.eclipse.dataset.ui.grid;
 
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 import org.dbunit.eclipse.dataset.core.model.DatasetColumn;
 import org.dbunit.eclipse.dataset.core.model.DatasetTable;
@@ -30,6 +33,7 @@ import org.eclipse.jface.action.MenuManager;
 import org.eclipse.nebula.widgets.nattable.NatTable;
 import org.eclipse.nebula.widgets.nattable.config.DefaultNatTableStyleConfiguration;
 import org.eclipse.nebula.widgets.nattable.coordinate.PositionCoordinate;
+import org.eclipse.nebula.widgets.nattable.coordinate.Range;
 import org.eclipse.nebula.widgets.nattable.data.IDataProvider;
 import org.eclipse.nebula.widgets.nattable.edit.command.EditCellCommand;
 import org.eclipse.nebula.widgets.nattable.edit.config.DefaultEditConfiguration;
@@ -51,6 +55,7 @@ import org.eclipse.nebula.widgets.nattable.selection.SelectionLayer;
 import org.eclipse.nebula.widgets.nattable.selection.command.SelectAllCommand;
 import org.eclipse.nebula.widgets.nattable.selection.command.SelectRegionCommand;
 import org.eclipse.nebula.widgets.nattable.selection.event.ISelectionEvent;
+import org.eclipse.nebula.widgets.nattable.selection.event.RowSelectionEvent;
 import org.eclipse.nebula.widgets.nattable.style.theme.DarkNatTableThemeConfiguration;
 import org.eclipse.nebula.widgets.nattable.style.theme.ModernNatTableThemeConfiguration;
 import org.eclipse.nebula.widgets.nattable.style.theme.ThemeConfiguration;
@@ -61,6 +66,7 @@ import org.eclipse.nebula.widgets.nattable.viewport.command.ShowRowInViewportCom
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.events.MenuDetectEvent;
 import org.eclipse.swt.graphics.Point;
+import org.eclipse.swt.graphics.Rectangle;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 
@@ -71,6 +77,9 @@ import org.eclipse.swt.widgets.Control;
  */
 public final class DatasetGrid
 {
+    private static final Comparator<Rectangle> TOPMOST_THEN_LEFTMOST =
+            Comparator.<Rectangle>comparingInt(region -> region.y).thenComparingInt(region -> region.x);
+
     private final TableBodyDataProvider bodyDataProvider;
 
     private final DataLayer bodyDataLayer;
@@ -406,6 +415,70 @@ public final class DatasetGrid
         selectionLayer
                 .doCommand(new SelectRegionCommand(selectionLayer, column, row, width, height, false, false));
         natTable.doCommand(new ShowCellInViewportCommand(column, row));
+    }
+
+    /**
+     * Returns the blocks of cells that this grid has selected, clamped to the table, which together hold
+     * every selected cell and no other.
+     *
+     * @return The blocks, each with its first column, first row, number of columns, and number of rows.
+     * @since 1.1.0
+     */
+    public List<Rectangle> getSelectedRegions()
+    {
+        return clampToTable(selectionLayer.getSelectionModel().getSelections());
+    }
+
+    /**
+     * Selects exactly the cells of some blocks, clamped to the table, moves the selection anchor to the first
+     * cell of the topmost block, and scrolls that cell into view. It does nothing when no block holds a cell
+     * of the table.
+     *
+     * @param regions The blocks, each with its first column, first row, number of columns, and number of
+     *                rows.
+     * @since 1.1.0
+     */
+    public void selectRegions(final List<Rectangle> regions)
+    {
+        final List<Rectangle> regionsInTable = clampToTable(regions);
+        regionsInTable.sort(TOPMOST_THEN_LEFTMOST);
+        if (regionsInTable.isEmpty())
+        {
+            return;
+        }
+        final Rectangle first = regionsInTable.get(0);
+        selectionLayer.clear(false);
+        for (final Rectangle region : regionsInTable)
+        {
+            selectionLayer.selectRegion(region.x, region.y, region.width, region.height);
+        }
+        selectionLayer.setLastSelectedCell(first.x, first.y);
+        selectionLayer.moveSelectionAnchor(first.x, first.y);
+        // Every row, because the rows of the old selection need painting too; the event scrolls to no row.
+        final Range allRows = new Range(0, bodyDataProvider.getRowCount());
+        selectionLayer.fireLayerEvent(
+                new RowSelectionEvent(selectionLayer, allRows, SelectionLayer.NO_SELECTION, false, false));
+        natTable.doCommand(new ShowCellInViewportCommand(first.x, first.y));
+    }
+
+    /**
+     * Returns the parts of regions that are in the table, each one once, because the selection model may hold
+     * the same region several times.
+     */
+    private List<Rectangle> clampToTable(final List<Rectangle> regions)
+    {
+        final Rectangle table =
+                new Rectangle(0, 0, bodyDataProvider.getColumnCount(), bodyDataProvider.getRowCount());
+        final Set<Rectangle> clamped = new LinkedHashSet<>();
+        for (final Rectangle region : regions)
+        {
+            final Rectangle inTable = region.intersection(table);
+            if (!inTable.isEmpty())
+            {
+                clamped.add(inTable);
+            }
+        }
+        return new ArrayList<>(clamped);
     }
 
     /**

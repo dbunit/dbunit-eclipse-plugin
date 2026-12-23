@@ -50,6 +50,7 @@ import org.eclipse.swt.custom.CTabFolder;
 import org.eclipse.swt.custom.StackLayout;
 import org.eclipse.swt.events.SelectionListener;
 import org.eclipse.swt.graphics.Point;
+import org.eclipse.swt.graphics.Rectangle;
 import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Button;
@@ -345,6 +346,18 @@ final class TablesPage implements DatasetGridContext
     public void selectColumns(final int firstColumnIndex, final int columnCount)
     {
         activeGrid.selectColumns(firstColumnIndex, columnCount);
+    }
+
+    @Override
+    public List<Rectangle> getSelectedRegions()
+    {
+        return activeGrid.getSelectedRegions();
+    }
+
+    @Override
+    public void selectRegions(final List<Rectangle> regions)
+    {
+        activeGrid.selectRegions(regions);
     }
 
     @Override

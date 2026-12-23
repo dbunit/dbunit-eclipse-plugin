@@ -53,13 +53,14 @@ class MoveColumnsActionTest extends GridActionFixture
         final TestContext context = new TestContext(datasetDocument, "T");
         context.rowIndexes = List.of(1, 2);
         context.columnIndexes = List.of(1, 2);
+        context.selectedRegions = List.of(new Rectangle(1, 1, 2, 2));
 
         new MoveColumnsLeftAction(context).run();
 
         assertThat(columnNames(datasetDocument)).as("B and C must move past A together.")
                 .containsExactly("B", "C", "A", "D");
-        assertThat(context.selectedRegion).as("The cells that were selected must stay selected.")
-                .isEqualTo(new Rectangle(0, 1, 2, 2));
+        assertThat(context.newlySelectedRegions).as("The cells that were selected must stay selected.")
+                .containsExactly(new Rectangle(0, 1, 2, 2));
         assertThat(context.selectedColumns).as("Only some rows were selected, so no whole column may be.")
                 .isNull();
     }
@@ -71,29 +72,47 @@ class MoveColumnsActionTest extends GridActionFixture
         final TestContext context = new TestContext(datasetDocument, "T");
         context.rowIndexes = List.of(0);
         context.columnIndexes = List.of(1, 2);
+        context.selectedRegions = List.of(new Rectangle(1, 0, 2, 1));
 
         new MoveColumnsRightAction(context).run();
 
         assertThat(columnNames(datasetDocument)).as("B and C must move past D together.")
                 .containsExactly("A", "D", "B", "C");
-        assertThat(context.selectedRegion).as("The cells that were selected must stay selected.")
-                .isEqualTo(new Rectangle(2, 0, 2, 1));
+        assertThat(context.newlySelectedRegions).as("The cells that were selected must stay selected.")
+                .containsExactly(new Rectangle(2, 0, 2, 1));
     }
 
     @Test
-    void testMoveColumnsLeft_whenTheSelectedRowsHaveAGap_selectsOneBlockFromTheFirstRowToTheLast()
+    void testMoveColumnsLeft_whenTheSelectedRowsHaveAGap_leavesTheRowInTheGapUnselected()
     {
         final FlatXmlDatasetDocument datasetDocument = create(FOUR_COLUMNS);
         final TestContext context = new TestContext(datasetDocument, "T");
         context.rowIndexes = List.of(0, 2);
         context.columnIndexes = List.of(1);
+        context.selectedRegions = List.of(new Rectangle(1, 0, 1, 1), new Rectangle(1, 2, 1, 1));
 
         new MoveColumnsLeftAction(context).run();
 
         assertThat(columnNames(datasetDocument)).as("B must move past A in every row.")
                 .containsExactly("B", "A", "C", "D");
-        assertThat(context.selectedRegion).as("The block must include the row in the gap.")
-                .isEqualTo(new Rectangle(0, 0, 1, 3));
+        assertThat(context.newlySelectedRegions).as("The two cells must stay selected, and no other.")
+                .containsExactly(new Rectangle(0, 0, 1, 1), new Rectangle(0, 2, 1, 1));
+    }
+
+    @Test
+    void testMoveColumnsRight_whenEveryRowHasADifferentCellSelected_selectsNoWholeColumn()
+    {
+        final FlatXmlDatasetDocument datasetDocument = create(FOUR_COLUMNS);
+        final TestContext context = new TestContext(datasetDocument, "T");
+        context.rowIndexes = List.of(0, 1, 2);
+        context.columnIndexes = List.of(0, 1);
+        context.selectedRegions = List.of(new Rectangle(0, 0, 1, 1), new Rectangle(1, 1, 1, 2));
+
+        new MoveColumnsRightAction(context).run();
+
+        assertThat(context.newlySelectedRegions).as("Each region must go right with its column.")
+                .containsExactly(new Rectangle(1, 0, 1, 1), new Rectangle(2, 1, 1, 2));
+        assertThat(context.selectedColumns).as("A cell in every row does not make a whole column.").isNull();
     }
 
     @Test
@@ -103,6 +122,7 @@ class MoveColumnsActionTest extends GridActionFixture
         final TestContext context = new TestContext(datasetDocument, "T");
         context.rowIndexes = List.of(0, 1, 2);
         context.columnIndexes = List.of(0);
+        context.selectedRegions = List.of(new Rectangle(0, 0, 1, 3));
 
         new MoveColumnsRightAction(context).run();
 
@@ -111,7 +131,7 @@ class MoveColumnsActionTest extends GridActionFixture
         assertThat(context.selectedColumns)
                 .as("Whole columns must be selected as such, so that the rows do not scroll.")
                 .isEqualTo(new Point(1, 1));
-        assertThat(context.selectedRegion).as("Selecting a region scrolls the grid to its first row.")
+        assertThat(context.newlySelectedRegions).as("Selecting regions scrolls the grid to its first row.")
                 .isNull();
     }
 
@@ -128,7 +148,8 @@ class MoveColumnsActionTest extends GridActionFixture
 
         assertThat(columnNames(datasetDocument)).as("C cannot go before a column of the first row.")
                 .containsExactly("A", "B", "C");
-        assertThat(context.selectedRegion).as("A move that was refused must not move the selection.").isNull();
+        assertThat(context.newlySelectedRegions).as("A move that was refused must not move the selection.")
+                .isNull();
     }
 
     @Test

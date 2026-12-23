@@ -56,6 +56,7 @@ import org.eclipse.nebula.widgets.nattable.NatTable;
 import org.eclipse.nebula.widgets.nattable.config.CellConfigAttributes;
 import org.eclipse.nebula.widgets.nattable.edit.command.EditSelectionCommand;
 import org.eclipse.nebula.widgets.nattable.grid.GridRegion;
+import org.eclipse.nebula.widgets.nattable.selection.command.SelectCellCommand;
 import org.eclipse.nebula.widgets.nattable.style.CellStyleAttributes;
 import org.eclipse.nebula.widgets.nattable.style.DisplayMode;
 import org.eclipse.nebula.widgets.nattable.style.IStyle;
@@ -959,6 +960,143 @@ class TablesPageTest
                     .as("Move Columns Right must keep the moved column selected, so that it can move again.")
                     .isEqualTo(new GridSelection("T", 2, 3, 1, 0, List.of(0, 1), List.of(1), false));
         }
+    }
+
+    @Test
+    void testMoveRowsDown_withColumnsThatHaveAGapSelected_leavesTheColumnInTheGapOutOfTheNextCommand()
+            throws Exception
+    {
+        try (UiTestWorkspace workspace = new UiTestWorkspace())
+        {
+            final IFile file = workspace.createFile("dataset.xml",
+                    "<dataset><T A=\"1\" B=\"2\" C=\"3\" D=\"4\"/>"
+                            + "<T A=\"5\" B=\"6\" C=\"7\" D=\"8\"/></dataset>");
+            final FlatXmlDatasetEditor editor = (FlatXmlDatasetEditor) workspace.open(file);
+            final IHandlerService handlerService =
+                    editor.getEditorSite().getService(IHandlerService.class);
+            selectCells(editor, new Point(0, 0), new Point(2, 0));
+
+            handlerService.executeCommand(DatasetCommandIds.MOVE_ROWS_DOWN, null);
+            handlerService.executeCommand(DatasetCommandIds.SET_NULL, null);
+
+            assertThat(sourceDocument(editor).get())
+                    .as("Set to NULL must change A and C of the moved row, which were selected, and not B.")
+                    .isEqualTo("<dataset><T A=\"5\" B=\"6\" C=\"7\" D=\"8\"/><T B=\"2\" D=\"4\"/></dataset>");
+        }
+    }
+
+    @Test
+    void testMoveRowsDown_withADifferentCellSelectedInEachRow_keepsExactlyThoseCellsSelected()
+            throws Exception
+    {
+        try (UiTestWorkspace workspace = new UiTestWorkspace())
+        {
+            final FlatXmlDatasetEditor editor = openThreeRows(workspace);
+            final IHandlerService handlerService =
+                    editor.getEditorSite().getService(IHandlerService.class);
+            selectCells(editor, new Point(1, 0), new Point(0, 1));
+
+            handlerService.executeCommand(DatasetCommandIds.MOVE_ROWS_DOWN, null);
+
+            assertThat(editor.getTablesPage().getSelectedCellPositions())
+                    .as("B of the first row and A of the second must stay selected, one row further down.")
+                    .containsExactlyInAnyOrder(new Point(1, 1), new Point(0, 2));
+            assertThat(anchorOf(editor)).as("The anchor must be on the first selected cell.")
+                    .isEqualTo(new Point(1, 1));
+        }
+    }
+
+    @Test
+    void testDuplicateRows_withACellSelectedInRowsThatAreNotAdjacent_selectsTheSameCellsOfTheCopies()
+            throws Exception
+    {
+        try (UiTestWorkspace workspace = new UiTestWorkspace())
+        {
+            final FlatXmlDatasetEditor editor = openThreeRows(workspace);
+            final IHandlerService handlerService =
+                    editor.getEditorSite().getService(IHandlerService.class);
+            selectCells(editor, new Point(0, 0), new Point(2, 0), new Point(2, 2));
+
+            handlerService.executeCommand(DatasetCommandIds.DUPLICATE_ROWS, null);
+
+            assertThat(editor.getTablesPage().getSelectedCellPositions())
+                    .as("A and C of the first copy and C of the second must be selected.")
+                    .containsExactlyInAnyOrder(new Point(0, 3), new Point(2, 3), new Point(2, 4));
+        }
+    }
+
+    @Test
+    void testMoveColumnsRight_withRowsThatHaveAGapSelected_keepsExactlyThoseCellsSelected() throws Exception
+    {
+        try (UiTestWorkspace workspace = new UiTestWorkspace())
+        {
+            final FlatXmlDatasetEditor editor = openThreeRows(workspace);
+            final IHandlerService handlerService =
+                    editor.getEditorSite().getService(IHandlerService.class);
+            selectCells(editor, new Point(0, 0), new Point(0, 2));
+
+            handlerService.executeCommand(DatasetCommandIds.MOVE_COLUMNS_RIGHT, null);
+
+            assertThat(editor.getTablesPage().getSelectedCellPositions())
+                    .as("The row in the gap must stay out of the selection.")
+                    .containsExactlyInAnyOrder(new Point(1, 0), new Point(1, 2));
+        }
+    }
+
+    @Test
+    void testMoveColumnsRight_withADifferentCellSelectedInEveryRow_keepsExactlyThoseCellsSelected()
+            throws Exception
+    {
+        try (UiTestWorkspace workspace = new UiTestWorkspace())
+        {
+            final FlatXmlDatasetEditor editor = openThreeRows(workspace);
+            final IHandlerService handlerService =
+                    editor.getEditorSite().getService(IHandlerService.class);
+            selectCells(editor, new Point(0, 0), new Point(1, 1), new Point(0, 2));
+
+            handlerService.executeCommand(DatasetCommandIds.MOVE_COLUMNS_RIGHT, null);
+
+            assertThat(editor.getTablesPage().getSelectedCellPositions())
+                    .as("A cell in every row does not make whole columns.")
+                    .containsExactlyInAnyOrder(new Point(1, 0), new Point(2, 1), new Point(1, 2));
+        }
+    }
+
+    private static FlatXmlDatasetEditor openThreeRows(final UiTestWorkspace workspace) throws Exception
+    {
+        final IFile file = workspace.createFile("dataset.xml", "<dataset><T A=\"1\" B=\"2\" C=\"3\"/>"
+                + "<T A=\"4\" B=\"5\" C=\"6\"/><T A=\"7\" B=\"8\" C=\"9\"/></dataset>");
+        return (FlatXmlDatasetEditor) workspace.open(file);
+    }
+
+    /**
+     * Selects cells of the active grid the way that clicks with Ctrl do, after giving the page a size,
+     * because a grid without one shows no cell to click.
+     *
+     * @param cells The cells, as points of the column index and the row index.
+     */
+    private static void selectCells(final FlatXmlDatasetEditor editor, final Point... cells)
+    {
+        final Composite page = (Composite) editor.getTablesPage().getControl();
+        page.setSize(800, 600);
+        page.layout(true, true);
+        UiTestWorkspace.processEvents();
+        final CTabFolder tabFolder = editor.getTablesPage().getTabFolder();
+        final NatTable natTable = (NatTable) tabFolder.getSelection().getControl();
+        boolean addToSelection = false;
+        for (final Point cell : cells)
+        {
+            // The headers are the grid's column 0 and row 0.
+            natTable.doCommand(
+                    new SelectCellCommand(natTable, cell.x + 1, cell.y + 1, false, addToSelection));
+            addToSelection = true;
+        }
+    }
+
+    private static Point anchorOf(final FlatXmlDatasetEditor editor)
+    {
+        final GridSelection selection = editor.getTablesPage().getSelection();
+        return new Point(selection.anchorColumnIndex(), selection.anchorRowIndex());
     }
 
     @Test

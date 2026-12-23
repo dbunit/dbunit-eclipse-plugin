@@ -43,6 +43,7 @@ class DuplicateRowsActionTest extends GridActionFixture
         final TestContext context = new TestContext(datasetDocument, "USERS");
         context.rowIndexes = List.of(0, 1);
         context.columnIndexes = List.of(0);
+        context.selectedRegions = List.of(new Rectangle(0, 0, 1, 2));
         final DuplicateRowsAction action = new DuplicateRowsAction(context);
 
         action.run();
@@ -53,7 +54,24 @@ class DuplicateRowsActionTest extends GridActionFixture
                 .isEqualTo("1");
         assertThat(table.getRows().get(3).getValue(0))
                 .as("The duplicate block must copy the second row, in order.").isEqualTo("2");
-        assertThat(context.selectedRegion).as("Duplicate Rows must select the new block.")
-                .isEqualTo(new Rectangle(0, 2, 1, 2));
+        assertThat(context.newlySelectedRegions).as("Duplicate Rows must select the new block.")
+                .containsExactly(new Rectangle(0, 2, 1, 2));
+    }
+
+    @Test
+    void testDuplicateRows_withRegionsInRowsThatAreNotAdjacent_selectsTheSameCellsOfTheCopies()
+    {
+        final FlatXmlDatasetDocument datasetDocument =
+                create("<dataset>" + "<T A=\"1\" B=\"2\" C=\"3\"/>".repeat(5) + "</dataset>");
+        final TestContext context = new TestContext(datasetDocument, "T");
+        context.rowIndexes = List.of(0, 2, 3);
+        context.columnIndexes = List.of(0, 2);
+        context.selectedRegions = List.of(new Rectangle(0, 0, 1, 1), new Rectangle(2, 2, 1, 2));
+
+        new DuplicateRowsAction(context).run();
+
+        assertThat(context.newlySelectedRegions)
+                .as("The copies of the three rows are adjacent, after the last of the rows.")
+                .containsExactly(new Rectangle(0, 4, 1, 1), new Rectangle(2, 5, 1, 2));
     }
 }

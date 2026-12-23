@@ -20,9 +20,13 @@
  */
 package org.dbunit.eclipse.dataset.ui.actions;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.dbunit.eclipse.dataset.core.edit.ColumnMoveTargets;
 import org.dbunit.eclipse.dataset.ui.grid.DatasetGridContext;
 import org.dbunit.eclipse.dataset.ui.grid.GridSelection;
+import org.eclipse.swt.graphics.Rectangle;
 
 /**
  * Moves a contiguous block of selected columns by one position and keeps it selected.
@@ -62,6 +66,7 @@ abstract class MoveColumnsAction extends GridAction
         final GridSelection selection = context.getSelection();
         final int firstColumnIndex = selection.firstColumnIndex();
         final int columnCount = selection.columnSpan();
+        final List<Rectangle> selectedRegions = context.getSelectedRegions();
         // A target is the column that the block goes before, so the way right leads past the block itself.
         final int target = delta == LEFT ? firstColumnIndex + LEFT : firstColumnIndex + columnCount + RIGHT;
         final boolean applied = context.executeEdit(() -> context.getDatasetDocument()
@@ -70,27 +75,32 @@ abstract class MoveColumnsAction extends GridAction
         {
             final int newFirstColumnIndex =
                     ColumnMoveTargets.newFirstColumnIndex(firstColumnIndex, columnCount, target);
-            selectMovedColumns(context, selection, newFirstColumnIndex);
+            selectMovedColumns(context, selection, selectedRegions, newFirstColumnIndex);
         }
     }
 
     /**
-     * Selects the moved cells as one block, from the first selected row to the last, so the block includes
-     * the rows in a gap of the selection. When the selection covers every row, it selects whole columns,
-     * because that does not scroll the grid to its first row.
+     * Selects exactly the cells that were selected before the move, in their new place. Selecting regions
+     * scrolls the grid to the first row of the topmost of them, which whole columns do not need.
      */
     private static void selectMovedColumns(final DatasetGridContext context, final GridSelection selection,
-            final int newFirstColumnIndex)
+            final List<Rectangle> selectedRegions, final int newFirstColumnIndex)
     {
-        final int columnCount = selection.columnSpan();
-        if (selection.rowIndexes().size() == selection.rowCount())
+        final boolean wholeColumnsSelected =
+                selectedRegions.stream().allMatch(region -> region.height == selection.rowCount());
+        if (wholeColumnsSelected)
         {
-            context.selectColumns(newFirstColumnIndex, columnCount);
+            context.selectColumns(newFirstColumnIndex, selection.columnSpan());
         }
         else
         {
-            final int rowSpan = selection.lastRowIndex() - selection.firstRowIndex() + 1;
-            context.selectRegion(newFirstColumnIndex, selection.firstRowIndex(), columnCount, rowSpan);
+            final int shift = newFirstColumnIndex - selection.firstColumnIndex();
+            final List<Rectangle> movedRegions = new ArrayList<>();
+            for (final Rectangle region : selectedRegions)
+            {
+                movedRegions.add(new Rectangle(region.x + shift, region.y, region.width, region.height));
+            }
+            context.selectRegions(movedRegions);
         }
     }
 }
