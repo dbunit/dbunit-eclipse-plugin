@@ -210,15 +210,16 @@ final class TableEdits
     }
 
     /**
-     * Returns the edit that inserts a copy of elements after an anchor: on lines of their own when nothing
-     * but comments follows the anchor on its line, and right after the anchor otherwise.
+     * Returns the edit that inserts a copy of elements after an anchor and the comments that belong to it: on
+     * lines of their own when nothing else follows the anchor on its line, and right there otherwise.
      *
      * @param anchor The element to insert after, or null to insert after the start tag of the root.
      * @param elements The elements to copy.
      */
     private TextEdit insertionAfter(final FlatXmlElement anchor, final List<FlatXmlElement> elements)
     {
-        final int anchorEnd = anchor == null ? index.getRoot().startTagEndOffset() : anchor.endOffset();
+        final int anchorEnd = anchor == null ? index.getRoot().startTagEndOffset()
+                : layout.endIncludingTrailingComments(anchor);
         final int nextLineStart = layout.nextLineStartWhenOnlyCommentsFollow(anchorEnd);
         return nextLineStart < 0 ? new InsertEdit(anchorEnd, inlineTextOf(elements))
                 : new InsertEdit(nextLineStart, linesOf(elements));

@@ -133,6 +133,17 @@ class RowInsertEditsTest
     }
 
     @Test
+    void testPlan_whenTheEndTagFollowsTheCommentOfTheLastRow_putsTheRowAfterTheComment() throws Exception
+    {
+        final String text = "<dataset><USERS ID=\"1\"/> <!-- parent --></dataset>";
+
+        final String result = result(ParsedDataset.of(text), "USERS", 1, List.of(row("2")));
+
+        assertThat(result).as("The comment must stay behind its row.")
+                .isEqualTo("<dataset><USERS ID=\"1\"/> <!-- parent -->\n<USERS ID=\"2\"/></dataset>");
+    }
+
+    @Test
     void testPlan_whenACommentFollowsTheRowBeforeTheNewOne_putsTheRowAfterTheComment() throws Exception
     {
         final String commented = TEXT.replace("NAME=\"Bob\"/>\n", "NAME=\"Bob\"/> <!-- parent -->\n");

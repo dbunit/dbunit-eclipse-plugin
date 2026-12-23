@@ -320,6 +320,19 @@ class FlatXmlTextLayoutTest
                 .as("The comment may belong to the element after it.").isEqualTo("<!-- a --><T/></dataset>");
     }
 
+    @Test
+    void testEndIncludingTrailingComments_whenTheEndTagFollowsTheComment_returnsTheEndOfTheComment()
+    {
+        assertThat(textAfterTheTrailingComments("<dataset><T/> <!-- a --></dataset>"))
+                .as("The comment cannot belong to the end tag.").isEqualTo("</dataset>");
+        assertThat(textAfterTheTrailingComments("<dataset>\n  <T/><!-- a --> <!-- b\n c -->  </dataset>"))
+                .as("Neither comment can belong to the end tag, and the whitespace after them stays.")
+                .isEqualTo("  </dataset>");
+        assertThat(textAfterTheTrailingComments("<dataset><T/>  </dataset>"))
+                .as("Without a comment, the element must end where its text ends.")
+                .isEqualTo("  </dataset>");
+    }
+
     private static String textAfterTheTrailingComments(final String text)
     {
         final FlatXmlTextLayout layout = new FlatXmlTextLayout(text, "\n");

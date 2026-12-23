@@ -477,6 +477,16 @@ class TableEditsTest
     }
 
     @Test
+    void testMoveEdits_whenTheEndTagFollowsTheCommentOfTheLastElement_putsTheElementAfterTheComment()
+            throws Exception
+    {
+        final String text = "<dataset><A ID=\"1\"/><B ID=\"1\"/> <!-- last --></dataset>";
+
+        assertThat(moved(text, "A", null)).as("The comment must stay behind its row.")
+                .isEqualTo("<dataset><B ID=\"1\"/> <!-- last --><A ID=\"1\"/></dataset>");
+    }
+
+    @Test
     void testMoveEdits_whenAnElementHasContent_movesTheWholeElement() throws Exception
     {
         final String elementWithContent = "  <B ID=\"1\">\n    <!-- kept inside B -->\n  </B>\n";
