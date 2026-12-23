@@ -3,6 +3,8 @@
 == Requirements
 
 Building requires JDK 21 or newer, which Tycho needs to run the build; the plugin itself targets Java 17.
+Building against the newest Eclipse release requires JDK 25 or newer, because that release does.
+JDK 25 runs every build, and CI uses it.
 
 The repository includes the https://maven.apache.org/wrapper/[Maven Wrapper] (`mvnw`, or `mvnw.cmd` on Windows),
 which downloads and runs the Maven version the build needs.
@@ -15,7 +17,7 @@ Use it for all build operations instead of a separately installed `mvn`.
 # Build, run all tests (UI tests open a workbench window), and assemble the update site
 ./mvnw clean verify
 
-# Same, against the newest Eclipse release instead of the oldest supported one
+# Same, against the newest Eclipse release instead of the oldest supported one (requires JDK 25 or newer)
 ./mvnw clean verify -Platest-target
 
 # Build and test only the core bundle (plain JUnit tests, no workbench): the fast inner loop

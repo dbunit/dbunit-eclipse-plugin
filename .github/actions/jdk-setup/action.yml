@@ -1,5 +1,5 @@
 name: "JDK Setup"
-description: "Set up Temurin JDK 21 with Maven dependency caching, optionally importing the GPG release key"
+description: "Set up Temurin JDK 25 with Maven dependency caching, optionally importing the GPG release key"
 inputs:
   gpg-private-key:
     description: "GPG private key to import for PGP-signing the p2 repository."
@@ -22,20 +22,20 @@ inputs:
 runs:
   using: "composite"
   steps:
-    - name: Set up JDK 21
+    - name: Set up JDK 25
       if: ${{ inputs.gpg-private-key == '' }}
       uses: actions/setup-java@v6
       with:
-        java-version: '21'
+        java-version: '25'
         distribution: 'temurin'
         cache: maven
         cache-dependency-path: ${{ inputs.cache-dependency-path }}
 
-    - name: Set up JDK 21 with the GPG release key
+    - name: Set up JDK 25 with the GPG release key
       if: ${{ inputs.gpg-private-key != '' }}
       uses: actions/setup-java@v6
       with:
-        java-version: '21'
+        java-version: '25'
         distribution: 'temurin'
         cache: maven
         cache-dependency-path: ${{ inputs.cache-dependency-path }}
