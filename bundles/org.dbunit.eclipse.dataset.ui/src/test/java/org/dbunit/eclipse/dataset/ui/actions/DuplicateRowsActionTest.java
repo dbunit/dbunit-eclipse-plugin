@@ -26,6 +26,7 @@ import java.util.List;
 
 import org.dbunit.eclipse.dataset.core.flatxml.FlatXmlDatasetDocument;
 import org.dbunit.eclipse.dataset.core.model.DatasetTable;
+import org.eclipse.swt.graphics.Point;
 import org.eclipse.swt.graphics.Rectangle;
 import org.junit.jupiter.api.Test;
 
@@ -73,5 +74,44 @@ class DuplicateRowsActionTest extends GridActionFixture
         assertThat(context.newlySelectedRegions)
                 .as("The copies of the three rows are adjacent, after the last of the rows.")
                 .containsExactly(new Rectangle(0, 4, 1, 1), new Rectangle(2, 5, 1, 2));
+    }
+
+    @Test
+    void testDuplicateRows_withWholeRowsSelected_selectsTheCopiesWithoutARegion()
+    {
+        final TestContext context = contextWithWholeRowsSelected(0, 1);
+
+        new DuplicateRowsAction(context).run();
+
+        assertThat(context.selectedRows)
+                .as("Whole rows must be selected as rows, which keeps the columns in view.")
+                .isEqualTo(new Point(2, 2));
+        assertThat(context.newlySelectedRegions)
+                .as("Selecting regions scrolls the grid to the first column of the topmost one.").isNull();
+    }
+
+    @Test
+    void testDuplicateRows_withWholeRowsSelectedThatAreNotAdjacent_selectsTheAdjacentCopies()
+    {
+        final TestContext context = contextWithWholeRowsSelected(0, 2);
+
+        new DuplicateRowsAction(context).run();
+
+        assertThat(context.selectedRows)
+                .as("The two copies are adjacent, after the last selected row, so one block holds them.")
+                .isEqualTo(new Point(3, 2));
+        assertThat(context.newlySelectedRegions)
+                .as("Selecting regions scrolls the grid to the first column of the topmost one.").isNull();
+    }
+
+    private TestContext contextWithWholeRowsSelected(final Integer... rowIndexes)
+    {
+        final FlatXmlDatasetDocument datasetDocument =
+                create("<dataset><USERS ID=\"1\"/><USERS ID=\"2\"/><USERS ID=\"3\"/></dataset>");
+        final TestContext context = new TestContext(datasetDocument, "USERS");
+        context.rowIndexes = List.of(rowIndexes);
+        context.columnIndexes = List.of(0);
+        context.wholeRowsSelected = true;
+        return context;
     }
 }
