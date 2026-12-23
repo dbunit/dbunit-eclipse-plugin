@@ -522,7 +522,7 @@ class ColumnMoveDragModeTest
 
         EventLoop.runUntil(() -> gapIndexAt(edge) == 10);
 
-        assertThat(messageBeforeScrolling).as("The column can go among the columns of row 1.").isNull();
+        assertThat(messageBeforeScrolling).as("The column can go among the columns of row 0.").isNull();
         assertThat(context.lastStatusMessage)
                 .as("The status line must say why the column cannot go there, though the pointer is still.")
                 .isEqualTo(refusal);

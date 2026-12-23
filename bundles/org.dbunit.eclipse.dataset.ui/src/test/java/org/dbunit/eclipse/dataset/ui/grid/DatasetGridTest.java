@@ -295,12 +295,12 @@ class DatasetGridTest
         shell.layout();
         processEvents();
 
-        final List<String> texts = List.of(displayText(grid, 0, 0), displayText(grid, 0, 2),
-                displayText(grid, 1, 0), displayText(grid, 2, 2));
+        final List<String> texts = List.of(displayText(grid, 0, 0), displayText(grid, 0, 1),
+                displayText(grid, 0, 2), displayText(grid, 1, 0), displayText(grid, 2, 2));
 
-        assertThat(texts).as("The corner must be blank, the headers must show row numbers and column names, "
-                + "and a NULL body cell must show the NULL display text.")
-                .containsExactly("", "2", "ID", "(null)");
+        assertThat(texts).as("The corner must be blank, the headers must show the column names and the row "
+                + "numbers, which count from 0 as in dbUnit's messages, and a NULL body cell must show the "
+                + "NULL display text.").containsExactly("", "0", "1", "ID", "(null)");
     }
 
     @Test

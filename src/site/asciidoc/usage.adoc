@@ -54,7 +54,10 @@ a table without rows or columns starts with nothing selected.
 * A table with problems shows a warning or error icon (see <<problems>>).
 
 The grid shows one row per row element and one column per attribute.
-Row numbers count the rows of the table from 1.
+Row numbers count the rows of the table from 0, as dbUnit does:
+the row that dbUnit names as `row=2` in the message of a failed comparison has the number 2 in the grid.
+When a test sorts the tables before it compares them, as `PrepAndExpectedTestCase` does,
+dbUnit counts the rows in the sorted order instead, so use the values in the message to find the row.
 Rows are always in the order of the file, because dbUnit inserts them in that order;
 the editor never sorts them.
 

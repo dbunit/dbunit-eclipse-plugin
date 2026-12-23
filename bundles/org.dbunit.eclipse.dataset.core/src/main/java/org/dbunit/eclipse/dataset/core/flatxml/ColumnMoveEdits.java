@@ -180,7 +180,7 @@ final class ColumnMoveEdits
                     .none(NLS.bind(Messages.Edit_moveDeclaredColumn, columnName, tableName));
             case ROW -> new ColumnMoveTargets(group.firstColumnIndex(), group.endColumnIndex(),
                     NLS.bind(Messages.Edit_moveColumnOutsideRowGroup,
-                            new Object[] { columnName, tableName, group.firstRowIndex() + 1 }));
+                            new Object[] { columnName, tableName, group.firstRowIndex() }));
             case PENDING -> new ColumnMoveTargets(group.firstColumnIndex(), group.endColumnIndex(),
                     NLS.bind(Messages.Edit_movePendingColumnOutsideGroup, columnName, tableName));
         };
