@@ -45,6 +45,8 @@ import org.dbunit.eclipse.dataset.ui.actions.MoveColumnsLeftAction;
 import org.dbunit.eclipse.dataset.ui.actions.MoveColumnsRightAction;
 import org.dbunit.eclipse.dataset.ui.actions.MoveRowsDownAction;
 import org.dbunit.eclipse.dataset.ui.actions.MoveRowsUpAction;
+import org.dbunit.eclipse.dataset.ui.actions.MoveTableLeftAction;
+import org.dbunit.eclipse.dataset.ui.actions.MoveTableRightAction;
 import org.dbunit.eclipse.dataset.ui.actions.PasteAction;
 import org.dbunit.eclipse.dataset.ui.actions.RenameColumnAction;
 import org.dbunit.eclipse.dataset.ui.actions.RenameTableAction;
@@ -120,6 +122,10 @@ final class TablesPageActions
 
     private final RenameTableAction renameTableAction;
 
+    private final MoveTableLeftAction moveTableLeftAction;
+
+    private final MoveTableRightAction moveTableRightAction;
+
     private final DeleteTableAction deleteTableAction;
 
     private final SetNullAction setNullAction;
@@ -194,6 +200,8 @@ final class TablesPageActions
         moveColumnsRightAction = new MoveColumnsRightAction(context);
         addTableAction = new AddTableAction(context);
         renameTableAction = new RenameTableAction(context);
+        moveTableLeftAction = new MoveTableLeftAction(context);
+        moveTableRightAction = new MoveTableRightAction(context);
         deleteTableAction = new DeleteTableAction(context);
         setNullAction = new SetNullAction(context);
         setEmptyStringAction = new SetEmptyStringAction(context);
@@ -218,6 +226,8 @@ final class TablesPageActions
         gridActions.add(moveColumnsRightAction);
         gridActions.add(addTableAction);
         gridActions.add(renameTableAction);
+        gridActions.add(moveTableLeftAction);
+        gridActions.add(moveTableRightAction);
         gridActions.add(deleteTableAction);
         gridActions.add(setNullAction);
         gridActions.add(setEmptyStringAction);
@@ -255,6 +265,8 @@ final class TablesPageActions
         {
             manager.add(addTableAction);
             manager.add(renameTableAction);
+            manager.add(moveTableLeftAction);
+            manager.add(moveTableRightAction);
             manager.add(deleteTableAction);
         });
         tabFolder.setMenu(tabMenuManager.createContextMenu(tabFolder));

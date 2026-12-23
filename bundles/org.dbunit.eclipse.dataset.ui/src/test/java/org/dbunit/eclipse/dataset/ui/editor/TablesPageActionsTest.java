@@ -89,7 +89,8 @@ class TablesPageActionsTest
             DatasetCommandIds.MOVE_ROWS_DOWN, DatasetCommandIds.ADD_COLUMN, DatasetCommandIds.RENAME_COLUMN,
             DatasetCommandIds.DELETE_COLUMN, DatasetCommandIds.MOVE_COLUMNS_LEFT,
             DatasetCommandIds.MOVE_COLUMNS_RIGHT,
-            DatasetCommandIds.ADD_TABLE, DatasetCommandIds.RENAME_TABLE, DatasetCommandIds.DELETE_TABLE,
+            DatasetCommandIds.ADD_TABLE, DatasetCommandIds.RENAME_TABLE, DatasetCommandIds.MOVE_TABLE_LEFT,
+            DatasetCommandIds.MOVE_TABLE_RIGHT, DatasetCommandIds.DELETE_TABLE,
             DatasetCommandIds.SET_NULL, DatasetCommandIds.SET_EMPTY_STRING, DatasetCommandIds.FILL_DOWN,
             DatasetCommandIds.EDIT_CELL_IN_DIALOG, DatasetCommandIds.SHOW_IN_SOURCE);
 
@@ -256,7 +257,8 @@ class TablesPageActionsTest
     void testTabFolder_whenTheTabMenuIsShown_offersTheTableActions()
     {
         assertThat(tabMenuActions().keySet()).as("The tab menu must offer the table actions in order.")
-                .containsExactly("AddTableAction", "RenameTableAction", "DeleteTableAction");
+                .containsExactly("AddTableAction", "RenameTableAction", "MoveTableLeftAction",
+                        "MoveTableRightAction", "DeleteTableAction");
     }
 
     @Test

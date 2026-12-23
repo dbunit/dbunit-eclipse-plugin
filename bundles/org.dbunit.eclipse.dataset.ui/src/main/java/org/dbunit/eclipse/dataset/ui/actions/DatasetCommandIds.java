@@ -102,6 +102,20 @@ public final class DatasetCommandIds
     public static final String RENAME_TABLE = PREFIX + "renameTable";
 
     /**
+     * Moves the active table to the left by one place.
+     *
+     * @since 1.1.0
+     */
+    public static final String MOVE_TABLE_LEFT = PREFIX + "moveTableLeft";
+
+    /**
+     * Moves the active table to the right by one place.
+     *
+     * @since 1.1.0
+     */
+    public static final String MOVE_TABLE_RIGHT = PREFIX + "moveTableRight";
+
+    /**
      * Deletes the active table.
      */
     public static final String DELETE_TABLE = PREFIX + "deleteTable";

@@ -10,7 +10,7 @@
     <release version="1.1.0-SNAPSHOT" date="TBD" description="Reorder tables, columns, and rows on the Tables page by dragging them.">
       <action dev="jeffjensen" type="add" issue="18" system="github" due-to="Jeff Jensen">Move columns by dragging their headers on the Tables page, or with the Move Columns Left and Move Columns Right commands; the attributes of the rows follow the new order.</action>
       <action dev="jeffjensen" type="add" issue="19" system="github" due-to="Jeff Jensen">Move rows by dragging their row numbers on the Tables page. Move Rows Up and Move Rows Down no longer scroll the grid back to its first column when whole rows are selected.</action>
-      <action dev="jeffjensen" type="add" issue="20" system="github" due-to="Jeff Jensen">Reorder tables by dragging their tabs on the Tables page, which changes the order in which dbUnit inserts and deletes them.</action>
+      <action dev="jeffjensen" type="add" issue="20" system="github" due-to="Jeff Jensen">Reorder tables by dragging their tabs on the Tables page, or with the Move Table Left and Move Table Right commands, which changes the order in which dbUnit inserts and deletes them.</action>
     </release>
     <release version="1.0.1" date="Oct 9, 2026" description="Add Eclipse About icon.">
       <action dev="jeffjensen" type="add" issue="8" system="github" due-to="Jeff Jensen">Add the dbUnit icon to the Eclipse About dialog.</action>

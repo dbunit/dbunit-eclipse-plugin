@@ -275,6 +275,28 @@ class TablesPageTest
     }
 
     @Test
+    void testMoveTableRight_throughItsCommand_keepsTheTabOfTheTableSelected() throws Exception
+    {
+        try (UiTestWorkspace workspace = new UiTestWorkspace())
+        {
+            final IFile file = workspace.createFile("dataset.xml",
+                    "<dataset><A ID=\"1\"/><B ID=\"1\"/><C ID=\"1\"/></dataset>");
+            final FlatXmlDatasetEditor editor = (FlatXmlDatasetEditor) workspace.open(file);
+            final CTabFolder tabFolder = editor.getTablesPage().getTabFolder();
+            final IHandlerService handlerService =
+                    editor.getEditorSite().getService(IHandlerService.class);
+
+            handlerService.executeCommand(DatasetCommandIds.MOVE_TABLE_RIGHT, null);
+            handlerService.executeCommand(DatasetCommandIds.MOVE_TABLE_RIGHT, null);
+
+            assertThat(tabTexts(tabFolder)).as("A must move past B and then past C.")
+                    .containsExactly("B", "C", "A");
+            assertThat(tabFolder.getSelection().getText())
+                    .as("The table must stay the active one, so that it can move again.").isEqualTo("A");
+        }
+    }
+
+    @Test
     void testTablesPage_whenATabIsDragged_movesTheTableAsOneUndoStep() throws Exception
     {
         try (UiTestWorkspace workspace = new UiTestWorkspace())

@@ -154,6 +154,16 @@ public final class Messages extends NLS
     public static String Action_renameTable;
 
     /**
+     * The label of the Move Table Left command in menus.
+     */
+    public static String Action_moveTableLeft;
+
+    /**
+     * The label of the Move Table Right command in menus.
+     */
+    public static String Action_moveTableRight;
+
+    /**
      * The label of the Delete Table command in menus, and the title of its confirmation.
      */
     public static String Action_deleteTable;
