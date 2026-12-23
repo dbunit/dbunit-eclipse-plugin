@@ -176,6 +176,19 @@ final class PendingColumns
     }
 
     /**
+     * Puts the pending columns of a table in a new order, as a step of the document's undo history.
+     *
+     * @param document The text document whose undo history gets the step.
+     * @param tableKey The key of the table.
+     * @param columnNames The names of the table's pending columns in their new order.
+     */
+    void moveColumns(final IDocument document, final String tableKey, final List<String> columnNames)
+    {
+        applyPendingColumnsChange(document, "Move pending columns",
+                columns -> columns.put(tableKey, new ArrayList<>(columnNames)));
+    }
+
+    /**
      * Records the columns that a new table starts with, which no text of the document has yet.
      *
      * @param tableKey The key of the new table.

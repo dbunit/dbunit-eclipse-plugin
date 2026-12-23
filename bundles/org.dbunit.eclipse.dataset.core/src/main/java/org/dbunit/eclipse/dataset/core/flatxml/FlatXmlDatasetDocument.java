@@ -33,6 +33,7 @@ import org.dbunit.eclipse.dataset.core.Messages;
 import org.dbunit.eclipse.dataset.core.dtd.DtdSource;
 import org.dbunit.eclipse.dataset.core.edit.CellChange;
 import org.dbunit.eclipse.dataset.core.edit.ChangeOrigin;
+import org.dbunit.eclipse.dataset.core.edit.ColumnMoveTargets;
 import org.dbunit.eclipse.dataset.core.edit.DatasetEditException;
 import org.dbunit.eclipse.dataset.core.edit.DatasetModelChangeEvent;
 import org.dbunit.eclipse.dataset.core.edit.DatasetModelListener;
@@ -312,6 +313,58 @@ public final class FlatXmlDatasetDocument implements TextDatasetDocument
         final List<TextEdit> edits = rowEdits.moveEdits(tableKey, table, firstRowIndex, rowCount, delta);
         applier.apply(document, edits);
         refreshInternal(ChangeOrigin.EDIT);
+    }
+
+    @Override
+    public ColumnMoveTargets columnMoveTargets(final String tableKey, final int firstColumnIndex,
+            final int columnCount)
+    {
+        final DatasetTable table = editableTable(tableKey);
+        return new ColumnMoveEdits(editContext()).targets(tableKey, table, firstColumnIndex, columnCount);
+    }
+
+    @Override
+    public void moveColumns(final String tableKey, final int firstColumnIndex, final int columnCount,
+            final int target)
+    {
+        final DatasetTable table = editableTable(tableKey);
+        final ColumnMoveEdits columnMoveEdits = new ColumnMoveEdits(editContext());
+        final boolean movesBlock =
+                columnMoveEdits.requireAllowedMove(tableKey, table, firstColumnIndex, columnCount, target);
+        if (!movesBlock)
+        {
+            return;
+        }
+
+        // The columns of an allowed move are all pending, or all have values in rows.
+        if (table.getColumns().get(firstColumnIndex).pending())
+        {
+            movePendingColumns(table, firstColumnIndex, columnCount, target);
+            return;
+        }
+        final List<TextEdit> edits =
+                columnMoveEdits.moveEdits(tableKey, table, firstColumnIndex, columnCount, target);
+        if (!edits.isEmpty())
+        {
+            applier.apply(document, edits);
+            refreshInternal(ChangeOrigin.EDIT);
+        }
+    }
+
+    private void movePendingColumns(final DatasetTable table, final int firstColumnIndex,
+            final int columnCount, final int target)
+    {
+        final List<DatasetColumn> newOrder =
+                ColumnMoveEdits.moved(table.getColumns(), firstColumnIndex, columnCount, target);
+        final List<String> pendingNames = new ArrayList<>();
+        for (final DatasetColumn column : newOrder)
+        {
+            if (column.pending())
+            {
+                pendingNames.add(column.name());
+            }
+        }
+        pendingColumns.moveColumns(document, table.getKey(), pendingNames);
     }
 
     @Override

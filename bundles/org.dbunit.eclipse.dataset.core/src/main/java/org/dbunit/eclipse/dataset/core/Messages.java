@@ -176,6 +176,32 @@ public final class Messages extends NLS
     public static String Edit_moveAfterLastRow;
 
     /**
+     * A block of columns to move, or the place to move it to, is out of range; {0} is the table.
+     */
+    public static String Edit_columnMoveOutOfRange;
+
+    /**
+     * Different things order the columns of a block, so the block cannot move as one; {0} is the table.
+     */
+    public static String Edit_moveColumnsOfDifferentGroups;
+
+    /**
+     * A column cannot move because the DTD declares it; {0} is the column, {1} the table.
+     */
+    public static String Edit_moveDeclaredColumn;
+
+    /**
+     * A column can move only among the columns that one row is the first to have; {0} is the column, {1} the
+     * table, {2} the number of that row, counted from 1.
+     */
+    public static String Edit_moveColumnOutsideRowGroup;
+
+    /**
+     * A pending column can move only among the pending columns; {0} is the column, {1} the table.
+     */
+    public static String Edit_movePendingColumnOutsideGroup;
+
+    /**
      * A column name is not an XML name; {0} is the name.
      */
     public static String Edit_invalidColumnName;

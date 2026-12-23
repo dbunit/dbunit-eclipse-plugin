@@ -162,6 +162,27 @@ class PendingColumnsTest
     }
 
     @Test
+    void testMoveColumns_whenUndone_restoresTheOldOrder() throws Exception
+    {
+        final IDocument document = new Document("<dataset/>");
+        withUndoManager(document, undoManager ->
+        {
+            final PendingColumns pending = new PendingColumns(() ->
+            {
+            });
+            pending.addTable("USERS", List.of("A", "B", "C"));
+            pending.moveColumns(document, "USERS", List.of("C", "A", "B"));
+            assertThat(pending.asMap()).as("The columns must be in the new order.")
+                    .containsExactly(Map.entry("USERS", List.of("C", "A", "B")));
+
+            undoManager.undo();
+
+            assertThat(pending.asMap()).as("Undo must bring the old order back.")
+                    .containsExactly(Map.entry("USERS", List.of("A", "B", "C")));
+        });
+    }
+
+    @Test
     void testAddColumn_whenUndoneAfterTheColumnsChangedMeanwhile_setsTheColumnsFromBeforeTheAdd()
             throws Exception
     {

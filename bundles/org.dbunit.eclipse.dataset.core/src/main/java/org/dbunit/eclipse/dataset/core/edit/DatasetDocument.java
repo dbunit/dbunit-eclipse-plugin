@@ -146,6 +146,38 @@ public interface DatasetDocument
     void moveRows(String tableKey, int firstRowIndex, int rowCount, int delta);
 
     /**
+     * Returns the places that a block of adjacent columns of a table can move to. The declared columns of a
+     * table keep the order of the DTD, and the columns that rows give the table keep the order in which the
+     * rows first have them, so a column can move only among the columns that the same row is the first to
+     * have. The pending columns stay after all others.
+     *
+     * @param tableKey The key of the table.
+     * @param firstColumnIndex The index of the block's first column.
+     * @param columnCount The number of columns in the block.
+     * @return The targets that the block can go before.
+     * @throws DatasetEditException When the source has errors, or the table or the block does not exist.
+     * @since 1.1.0
+     */
+    ColumnMoveTargets columnMoveTargets(String tableKey, int firstColumnIndex, int columnCount);
+
+    /**
+     * Moves a block of adjacent columns of a table so that it comes before another column, or last. The
+     * move reorders the attributes of each row that has a column of the block, as one change of the text; a
+     * move of pending columns changes only their order in the editor session. A target that leaves the block
+     * where it is changes nothing.
+     *
+     * @param tableKey The key of the table.
+     * @param firstColumnIndex The index of the block's first column.
+     * @param columnCount The number of columns in the block.
+     * @param target The index, in the order before the move, of the column that the block goes before; the
+     *               column count puts the block last.
+     * @throws DatasetEditException When the source has errors, when the table, the block, or the target does
+     *                              not exist, or when {@link #columnMoveTargets} does not allow the target.
+     * @since 1.1.0
+     */
+    void moveColumns(String tableKey, int firstColumnIndex, int columnCount, int target);
+
+    /**
      * Appends a pending column to a table; it has no values yet.
      *
      * @param tableKey The key of the table.
