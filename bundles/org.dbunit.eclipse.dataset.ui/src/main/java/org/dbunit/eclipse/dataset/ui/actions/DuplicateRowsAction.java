@@ -65,20 +65,28 @@ public final class DuplicateRowsAction extends GridAction
     /**
      * Selects the cells of the copies whose originals were selected. The copies are adjacent, in row order,
      * right after the last selected row. Every row of a selected region is a selected row, so the copies of
-     * a region's rows are adjacent too.
+     * a region's rows are adjacent too. Selecting regions scrolls the grid sideways to the first of them,
+     * which whole rows do not need.
      */
     private static void selectCopies(final DatasetGridContext context, final GridSelection selection,
             final List<Rectangle> selectedRegions)
     {
         final int firstCopyRowIndex = selection.lastRowIndex() + 1;
-        final List<Rectangle> copiedRegions = new ArrayList<>();
-        for (final Rectangle region : selectedRegions)
+        if (selection.wholeRowsSelected())
         {
-            final int positionAmongSelectedRows = selection.rowIndexes().indexOf(region.y);
-            final int copyRowIndex = firstCopyRowIndex + positionAmongSelectedRows;
-            copiedRegions.add(new Rectangle(region.x, copyRowIndex, region.width, region.height));
+            context.selectRows(firstCopyRowIndex, selection.rowIndexes().size());
         }
-        context.selectRegions(copiedRegions);
+        else
+        {
+            final List<Rectangle> copiedRegions = new ArrayList<>();
+            for (final Rectangle region : selectedRegions)
+            {
+                final int positionAmongSelectedRows = selection.rowIndexes().indexOf(region.y);
+                final int copyRowIndex = firstCopyRowIndex + positionAmongSelectedRows;
+                copiedRegions.add(new Rectangle(region.x, copyRowIndex, region.width, region.height));
+            }
+            context.selectRegions(copiedRegions);
+        }
     }
 
     @Override
