@@ -1616,6 +1616,70 @@ class TablesPageTest
         }
     }
 
+    @Test
+    void testCellEdit_whenAReloadSwapsTheRows_closesTheCellEditorWithoutWritingItsValue() throws Exception
+    {
+        try (UiTestWorkspace workspace = new UiTestWorkspace())
+        {
+            final FlatXmlDatasetEditor editor = openTwoUsersAndEditTheSecondName(workspace, "Zed");
+            final String reloadedText =
+                    "<dataset><USERS ID=\"2\" NAME=\"Bob\"/><USERS ID=\"1\" NAME=\"Alice\"/></dataset>";
+
+            sourceDocument(editor).set(reloadedText);
+            UiTestWorkspace.processEvents();
+            final boolean isEditorOpen = editor.getTablesPage().hasActiveCellEditor();
+            commitCellEditor(editor);
+
+            assertThat(isEditorOpen).as("The cell of the editor belongs to Alice now, so it must close.")
+                    .isFalse();
+            assertThat(sourceDocument(editor).get())
+                    .as("The value was meant for Bob, who is in another row now.").isEqualTo(reloadedText);
+        }
+    }
+
+    @Test
+    void testCellEdit_whenAReloadChangesAnotherRow_keepsTheCellEditorOpen() throws Exception
+    {
+        try (UiTestWorkspace workspace = new UiTestWorkspace())
+        {
+            final FlatXmlDatasetEditor editor = openTwoUsersAndEditTheSecondName(workspace, "Zed");
+
+            sourceDocument(editor).set(
+                    "<dataset><USERS ID=\"1\" NAME=\"Alicia\"/><USERS ID=\"2\" NAME=\"Bob\"/></dataset>");
+            UiTestWorkspace.processEvents();
+            final boolean isEditorOpen = editor.getTablesPage().hasActiveCellEditor();
+            commitCellEditor(editor);
+
+            assertThat(isEditorOpen).as("Bob's row is the same, so the user must be able to go on.").isTrue();
+            assertThat(sourceDocument(editor).get()).as("The value must go to Bob.").isEqualTo(
+                    "<dataset><USERS ID=\"1\" NAME=\"Alicia\"/><USERS ID=\"2\" NAME=\"Zed\"/></dataset>");
+        }
+    }
+
+    private static FlatXmlDatasetEditor openTwoUsersAndEditTheSecondName(final UiTestWorkspace workspace,
+            final String newName) throws Exception
+    {
+        final IFile file = workspace.createFile("dataset.xml",
+                "<dataset><USERS ID=\"1\" NAME=\"Alice\"/><USERS ID=\"2\" NAME=\"Bob\"/></dataset>");
+        final FlatXmlDatasetEditor editor = (FlatXmlDatasetEditor) workspace.open(file);
+        selectCells(editor, new Point(1, 1));
+        final NatTable natTable = activeGridOf(editor);
+        natTable.doCommand(new EditSelectionCommand(natTable, natTable.getConfigRegistry()));
+        natTable.getActiveCellEditor().setEditorValue(newName);
+        return editor;
+    }
+
+    private static void commitCellEditor(final FlatXmlDatasetEditor editor)
+    {
+        activeGridOf(editor).commitAndCloseActiveCellEditor();
+        UiTestWorkspace.processEvents();
+    }
+
+    private static NatTable activeGridOf(final FlatXmlDatasetEditor editor)
+    {
+        return (NatTable) editor.getTablesPage().getTabFolder().getSelection().getControl();
+    }
+
     private static IAction insertRowAboveAction(final FlatXmlDatasetEditor editor)
     {
         final MenuManager menu = new MenuManager();

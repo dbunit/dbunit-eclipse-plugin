@@ -1024,6 +1024,10 @@ class DatasetGridTest
         private static final String USERS_WITHOUT_ALICE = "<dataset><USERS ID=\"2\" NAME=\"Bob\"/>"
                 + "<USERS ID=\"3\" NAME=\"Carol\"/><USERS ID=\"4\" NAME=\"Dave\"/></dataset>";
 
+        private static final String BOB_AND_CAROL_SWAPPED = "<dataset><USERS ID=\"1\" NAME=\"Alice\"/>"
+                + "<USERS ID=\"3\" NAME=\"Carol\"/><USERS ID=\"2\" NAME=\"Bob\"/>"
+                + "<USERS ID=\"4\" NAME=\"Dave\"/></dataset>";
+
         private static final String EDIT_CANCELLED_MESSAGE =
                 "The table changed while a cell was being edited, so the edit was cancelled.";
 
@@ -1330,6 +1334,60 @@ class DatasetGridTest
         }
 
         @Test
+        void testTableChanged_whenTheRowOfTheEditedCellIsSwapped_tellsTheUserOnTheStatusLine()
+        {
+            final IDocument document = new Document(FOUR_USERS);
+            final FlatXmlDatasetDocument datasetDocument = create(document);
+            final EditableGridContext context = new EditableGridContext(datasetDocument);
+            final DatasetGrid grid = openGrid(datasetDocument, "USERS", context);
+            final NatTable natTable = grid.getNatTable();
+            natTable.doCommand(new SelectCellCommand(natTable, 2, 2, false, false));
+            natTable.doCommand(new EditSelectionCommand(natTable, natTable.getConfigRegistry()));
+
+            changeDocument(datasetDocument, document, grid, BOB_AND_CAROL_SWAPPED);
+
+            assertThat(context.lastStatusMessage).as("The user must be told why the edit went away.")
+                    .isEqualTo(EDIT_CANCELLED_MESSAGE);
+        }
+
+        @Test
+        void testCellEdit_thatKeepsTheColumnOrder_reportsNoCancelledEdit()
+        {
+            final IDocument document = new Document(FOUR_USERS);
+            final FlatXmlDatasetDocument datasetDocument = create(document);
+            final EditableGridContext context = new EditableGridContext(datasetDocument);
+            final DatasetGrid grid = openGridThatFollows(datasetDocument, "USERS", context);
+
+            typeInto(grid, 1, 1, 'x');
+
+            assertThat(document.get()).as("The edit must change Bob's name.")
+                    .isEqualTo(FOUR_USERS.replace("Bob", "x"));
+            assertThat(context.lastStatusMessage)
+                    .as("The grid changed the row itself, so no message may report a cancelled edit.")
+                    .isNull();
+        }
+
+        @Test
+        void testCellEdit_committedWithoutClosingTheEditor_leavesTheEditorOpen()
+        {
+            final IDocument document = new Document(FOUR_USERS);
+            final FlatXmlDatasetDocument datasetDocument = create(document);
+            final EditableGridContext context = new EditableGridContext(datasetDocument);
+            final DatasetGrid grid = openGridThatFollows(datasetDocument, "USERS", context);
+            final NatTable natTable = grid.getNatTable();
+            grid.selectCell(1, 1);
+            natTable.doCommand(new EditSelectionCommand(natTable, natTable.getConfigRegistry(), 'x'));
+            final ICellEditor editor = natTable.getActiveCellEditor();
+
+            editor.commit(MoveDirectionEnum.NONE, false);
+
+            assertThat(document.get()).as("The edit must change Bob's name.")
+                    .isEqualTo(FOUR_USERS.replace("Bob", "x"));
+            assertThat(editor.isClosed())
+                    .as("The grid changed the row itself, so the editor must stay open.").isFalse();
+        }
+
+        @Test
         void testTableChanged_whenNoCellIsBeingEdited_leavesTheStatusLineAlone()
         {
             final IDocument document = new Document(FOUR_USERS);
@@ -1373,7 +1431,7 @@ class DatasetGridTest
             changeDocument(datasetDocument, document, grid, FOUR_USERS.replace("Dave", "David"));
 
             assertThat(natTable.getActiveCellEditor())
-                    .as("A change that keeps the table's rows and columns must not close the editor.")
+                    .as("A change of another row must not close the editor.")
                     .isNotNull();
             grid.commitActiveCellEditor();
             assertThat(document.get()).as("The edited cell must still get its value.")
@@ -1407,6 +1465,28 @@ class DatasetGridTest
         }
 
         @Test
+        void testEditCellInDialog_whenTheRowsAreSwappedWhileTheDialogIsOpen_closesItWithoutWritingItsValue()
+        {
+            final IDocument document = new Document(FOUR_USERS);
+            final FlatXmlDatasetDocument datasetDocument = create(document);
+            final EditableGridContext context = new EditableGridContext(datasetDocument);
+            final DatasetGrid grid = openGrid(datasetDocument, "USERS", context);
+            grid.selectRegion(1, 1, 1, 1);
+            dialogDriver.changeThenConfirmNextDialogWithText(
+                    () -> changeDocument(datasetDocument, document, grid, BOB_AND_CAROL_SWAPPED), "Zed");
+
+            grid.editCellInDialog();
+
+            assertThat(dialogDriver.hasOpened()).as("The dialog must open.").isTrue();
+            assertThat(dialogDriver.hasConfirmed())
+                    .as("The cell of the dialog belongs to Carol now, so the dialog must close.").isFalse();
+            assertThat(document.get()).as("The value was meant for Bob, who is in another row now.")
+                    .isEqualTo(BOB_AND_CAROL_SWAPPED);
+            assertThat(context.lastStatusMessage).as("The user must be told why the dialog went away.")
+                    .isEqualTo(EDIT_CANCELLED_MESSAGE);
+        }
+
+        @Test
         void testEditCellInDialog_whenOnlyAnotherValueChangesWhileTheDialogIsOpen_stillStoresTheNewValue()
         {
             final IDocument document = new Document(FOUR_USERS);
@@ -1421,8 +1501,7 @@ class DatasetGridTest
             grid.editCellInDialog();
 
             assertThat(dialogDriver.hasConfirmed())
-                    .as("A change that keeps the table's rows and columns must not close the "
-                            + "dialog.").isTrue();
+                    .as("A change of another row must not close the dialog.").isTrue();
             assertThat(document.get()).as("The edited cell must still get its value.")
                     .isEqualTo(FOUR_USERS.replace("Dave", "David").replace("Bob", "Zed"));
         }
