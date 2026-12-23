@@ -248,6 +248,17 @@ public final class Messages extends NLS
     public static String Edit_deleteTableIsDeclaredOnly;
 
     /**
+     * A table cannot move because it exists only in the DTD; {0} is the table.
+     */
+    public static String Edit_moveTableIsDeclaredOnly;
+
+    /**
+     * A table cannot move before a table that exists only in the DTD; {0} is the table to move, {1} the
+     * other table.
+     */
+    public static String Edit_moveTableBeforeDeclaredOnly;
+
+    /**
      * An empty dataset can only be created in a blank document.
      */
     public static String Edit_documentNotBlank;

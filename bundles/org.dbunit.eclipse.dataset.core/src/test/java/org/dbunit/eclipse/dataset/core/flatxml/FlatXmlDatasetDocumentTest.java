@@ -38,6 +38,7 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import org.dbunit.dataset.Column;
@@ -55,6 +56,7 @@ import org.dbunit.eclipse.dataset.core.model.CellAddress;
 import org.dbunit.eclipse.dataset.core.model.DatasetColumn;
 import org.dbunit.eclipse.dataset.core.model.DatasetModel;
 import org.dbunit.eclipse.dataset.core.model.DatasetProblem;
+import org.dbunit.eclipse.dataset.core.model.DatasetRow;
 import org.dbunit.eclipse.dataset.core.model.DatasetTable;
 import org.dbunit.eclipse.dataset.core.model.ProblemCode;
 import org.eclipse.core.runtime.IStatus;
@@ -3697,6 +3699,215 @@ class FlatXmlDatasetDocumentTest
                 .as("A declared-only table must be rejected instead of silently doing nothing.")
                 .isInstanceOf(DatasetEditException.class);
         assertThat(document.get()).as("The document must be unchanged.").isEqualTo(original);
+    }
+
+    private static final String SCATTERED_USERS = "<dataset>\n    <USERS ID=\"1\" NAME=\"Alice\"/>\n"
+            + "    <ORDERS ID=\"10\"/>\n    <USERS ID=\"2\" EMAIL=\"b@x.org\"/>\n    <PETS ID=\"7\"/>\n"
+            + "</dataset>\n";
+
+    @Test
+    void testMoveTable_whenMoved_changesOnlyTheOrderOfTheTables()
+    {
+        final FlatXmlDatasetDocument datasetDocument = create(new Document(SCATTERED_USERS));
+        datasetDocument.refresh();
+        final DatasetModel before = datasetDocument.getModel();
+
+        datasetDocument.moveTable("USERS", null);
+
+        final DatasetModel after = datasetDocument.getModel();
+        assertThat(tableKeysOf(after)).as("USERS must be the last table.")
+                .containsExactly("ORDERS", "PETS", "USERS");
+        assertThat(contentsOf(after)).as("Every table must keep its name, its columns, and its rows.")
+                .containsExactlyInAnyOrderElementsOf(contentsOf(before));
+        assertThat(after.getProblems()).as("The move must neither add nor solve a problem.")
+                .extracting(DatasetProblem::code)
+                .containsExactlyElementsOf(before.getProblems().stream().map(DatasetProblem::code).toList());
+    }
+
+    private static List<String> tableKeysOf(final DatasetModel model)
+    {
+        return model.getTables().stream().map(DatasetTable::getKey).toList();
+    }
+
+    /**
+     * Returns the key, the name, the columns, and the values of the rows of each table.
+     */
+    private static List<List<Object>> contentsOf(final DatasetModel model)
+    {
+        final List<List<Object>> contents = new ArrayList<>();
+        for (final DatasetTable table : model.getTables())
+        {
+            final List<List<String>> rows = table.getRows().stream().map(DatasetRow::getValues).toList();
+            contents.add(List.of(table.getKey(), table.getName(), table.getColumns(), rows));
+        }
+        return contents;
+    }
+
+    @Test
+    void testMoveTable_whenMoved_notifiesEditOriginWithNoTableChanges()
+    {
+        final FlatXmlDatasetDocument datasetDocument = create(new Document(SCATTERED_USERS));
+        datasetDocument.refresh();
+        final List<List<Object>> events = new ArrayList<>();
+        datasetDocument
+                .addModelListener(event -> events.add(List.of(event.origin(), event.tableChanges())));
+
+        datasetDocument.moveTable("PETS", "USERS");
+
+        assertThat(events).as("One edit, in which no table is new and none has a new name.")
+                .containsExactly(List.of(ChangeOrigin.EDIT, TableChanges.NONE));
+    }
+
+    @Test
+    void testMoveTable_whenInPlace_changesNothingAndNotifiesNoListener()
+    {
+        final IDocument document = new Document(SCATTERED_USERS);
+        final FlatXmlDatasetDocument datasetDocument = create(document);
+        datasetDocument.refresh();
+        final long stamp = ((IDocumentExtension4) document).getModificationStamp();
+        final AtomicInteger notifications = new AtomicInteger();
+        datasetDocument.addModelListener(event -> notifications.incrementAndGet());
+
+        datasetDocument.moveTable("USERS", "ORDERS");
+        datasetDocument.moveTable("PETS", null);
+
+        assertThat(((IDocumentExtension4) document).getModificationStamp())
+                .as("The document must not have been changed at all.").isEqualTo(stamp);
+        assertThat(notifications.get()).as("No listener may hear of a move that moves nothing.").isZero();
+    }
+
+    @Test
+    void testMoveTable_whenUndone_restoresTheTextInOneStep() throws Exception
+    {
+        final IDocument document = new Document(SCATTERED_USERS);
+        withUndoManager(document, undoManager ->
+        {
+            final FlatXmlDatasetDocument datasetDocument = create(document);
+            datasetDocument.refresh();
+
+            datasetDocument.moveTable("USERS", "PETS");
+
+            assertThat(document.get()).as("Both rows of USERS must come between the other tables.")
+                    .isEqualTo("<dataset>\n    <ORDERS ID=\"10\"/>\n    <USERS ID=\"1\" NAME=\"Alice\"/>\n"
+                            + "    <USERS ID=\"2\" EMAIL=\"b@x.org\"/>\n    <PETS ID=\"7\"/>\n</dataset>\n");
+            undoManager.undo();
+            assertThat(document.get()).as("One undo must take the whole move back.")
+                    .isEqualTo(SCATTERED_USERS);
+        });
+    }
+
+    @Test
+    void testMoveTable_whenTheTableHasMoreThanFiftyElements_appliesTheJoinedEdits()
+    {
+        final String rowsOfA = IntStream.range(0, 60).mapToObj(row -> "  <A ID=\"" + row + "\"/>\n")
+                .collect(Collectors.joining());
+        final String rowOfB = "  <B ID=\"1\"/>\n";
+        final String rowOfC = "  <C ID=\"1\"/>\n";
+        final IDocument document =
+                new Document("<dataset>\n" + rowOfB + rowsOfA + rowOfC + "</dataset>\n");
+        final FlatXmlDatasetDocument datasetDocument = create(document);
+
+        datasetDocument.moveTable("A", null);
+
+        assertThat(document.get()).as("Every row of A must follow C, in order.")
+                .isEqualTo("<dataset>\n" + rowOfB + rowOfC + rowsOfA + "</dataset>\n");
+        datasetDocument.moveTable("A", "B");
+        assertThat(document.get()).as("Every row of A must come before B, in order.")
+                .isEqualTo("<dataset>\n" + rowsOfA + rowOfB + rowOfC + "</dataset>\n");
+    }
+
+    @Test
+    void testMoveTable_whenManyElementsAreGatheredWhereOneStarts_appliesTheJoinedEdits()
+    {
+        final StringBuilder scattered = new StringBuilder("<dataset>\n");
+        final StringBuilder rowsOfA = new StringBuilder();
+        final StringBuilder rowsOfB = new StringBuilder();
+        for (int row = 0; row < 60; row++)
+        {
+            final String rowOfA = "  <A ID=\"" + row + "\"/>\n";
+            final String rowOfB = "  <B ID=\"" + row + "\"/>\n";
+            scattered.append(rowOfA).append(rowOfB);
+            rowsOfA.append(rowOfA);
+            rowsOfB.append(rowOfB);
+        }
+        final String rowsAtTheEnd = "  <A ID=\"60\"/>\n  <C ID=\"1\"/>\n</dataset>\n";
+        final IDocument document = new Document(scattered.append(rowsAtTheEnd).toString());
+
+        create(document).moveTable("A", "C");
+
+        assertThat(document.get())
+                .as("The rows of A go in where the last of them starts, which the same edit deletes.")
+                .isEqualTo("<dataset>\n" + rowsOfB + rowsOfA + rowsAtTheEnd);
+    }
+
+    @Test
+    void testMoveTable_whenTheTableHasPendingColumns_keepsThem()
+    {
+        final FlatXmlDatasetDocument datasetDocument = create(new Document(SCATTERED_USERS));
+        datasetDocument.addColumn("USERS", "EXTRA");
+        final List<DatasetColumn> columns = datasetDocument.requireTable("USERS").getColumns();
+
+        datasetDocument.moveTable("USERS", null);
+
+        assertThat(datasetDocument.requireTable("USERS").getColumns())
+                .as("The new column has no value yet, so only the editor knows it.").isEqualTo(columns)
+                .contains(new DatasetColumn("EXTRA", false, false, true));
+    }
+
+    @Test
+    void testMoveTable_whenWithoutDtd_keepsTheColumnsOfTheFirstRow()
+    {
+        final FlatXmlDatasetDocument datasetDocument = create(new Document(SCATTERED_USERS));
+
+        datasetDocument.moveTable("USERS", null);
+
+        assertThat(datasetDocument.requireTable("USERS").getRows().get(0).getValues())
+                .as("The first row must stay first, because dbUnit takes the columns from it.")
+                .containsExactly("1", "Alice", null);
+    }
+
+    @Test
+    void testMoveTable_whenTheDoctypeHasAnInternalSubset_leavesTheDoctypeUnchanged()
+    {
+        final String doctype = "<!DOCTYPE dataset [\n<!ELEMENT dataset (A*, B*)>\n<!ELEMENT A EMPTY>\n"
+                + "<!ATTLIST A ID CDATA #IMPLIED>\n<!ELEMENT B EMPTY>\n<!ATTLIST B ID CDATA #IMPLIED>\n]>\n";
+        final IDocument document =
+                new Document(doctype + "<dataset>\n  <A ID=\"1\"/>\n  <B ID=\"1\"/>\n</dataset>\n");
+
+        create(document).moveTable("B", "A");
+
+        assertThat(document.get()).as("dbUnit does not need the DTD to have the order of the file.")
+                .isEqualTo(doctype + "<dataset>\n  <B ID=\"1\"/>\n  <A ID=\"1\"/>\n</dataset>\n");
+    }
+
+    @Test
+    void testMoveTable_whenTheSourceHasBlockingErrors_throwsAndChangesNothing()
+    {
+        final String original = "<dataset><A ID=\"1\"/><B ID=\"1\"/>";
+        final IDocument document = new Document(original);
+        final FlatXmlDatasetDocument datasetDocument = create(document);
+
+        assertThatThrownBy(() -> datasetDocument.moveTable("B", "A"))
+                .as("A source with errors cannot be edited.").isInstanceOf(DatasetEditException.class)
+                .hasMessage("Cannot edit because the source has errors that block editing.");
+        assertThat(document.get()).as("The document must be unchanged.").isEqualTo(original);
+    }
+
+    @Test
+    void testMoveTable_whenMoved_dbUnitLoadsTheTablesInTheNewOrder(@TempDir final Path tempDir)
+            throws Exception
+    {
+        final IDocument document = new Document(SCATTERED_USERS);
+
+        create(document).moveTable("PETS", "USERS");
+
+        final Path file = tempDir.resolve("moved-table.xml");
+        Files.writeString(file, document.get(), StandardCharsets.UTF_8);
+        DbUnitParity.assertParity(document.get(), file.toFile(), false, false);
+        final IDataSet dbUnitDataSet =
+                new FlatXmlDataSetBuilder().setColumnSensing(false).build(file.toFile());
+        assertThat(dbUnitDataSet.getTableNames()).as("dbUnit must insert PETS before the other tables.")
+                .containsExactly("PETS", "USERS", "ORDERS");
     }
 
     @Test

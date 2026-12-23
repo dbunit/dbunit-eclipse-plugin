@@ -22,6 +22,7 @@ package org.dbunit.eclipse.dataset.core.flatxml;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.util.List;
 import java.util.Locale;
@@ -31,12 +32,14 @@ import org.dbunit.eclipse.dataset.core.Messages;
 import org.dbunit.eclipse.dataset.core.edit.DatasetEditException;
 import org.dbunit.eclipse.dataset.core.model.DatasetTable;
 import org.eclipse.osgi.util.NLS;
+import org.eclipse.text.edits.DeleteEdit;
+import org.eclipse.text.edits.InsertEdit;
 import org.eclipse.text.edits.TextEdit;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tests {@link TableEdits}: the edits that it plans to add, rename, and delete tables, the table names that
- * it accepts under a case-insensitive and a case-sensitive key rule, and the tables that it refuses to
+ * Tests {@link TableEdits}: the edits that it plans to add, rename, move, and delete tables, the table names
+ * that it accepts under a case-insensitive and a case-sensitive key rule, and the tables that it refuses to
  * change.
  */
 class TableEditsTest
@@ -51,6 +54,9 @@ class TableEditsTest
     private static final String ORDER = "  <ORDERS ID=\"10\"/>\n";
 
     private static final String TEXT = "<dataset>\n" + USERS_ROWS + ORDER + "</dataset>\n";
+
+    private static final String SCATTERED_A = "<dataset>\n  <A ID=\"1\"/>\n  <B ID=\"1\"/>\n"
+            + "  <A ID=\"2\"/>\n  <C ID=\"1\"/>\n</dataset>\n";
 
     private static final String INTERNAL_SUBSET_START = "<!DOCTYPE dataset [\n"
             + "<!ELEMENT dataset (USERS*, ORDERS*)>\n";
@@ -78,6 +84,20 @@ class TableEditsTest
     {
         final DatasetTable table = parsed.model().findTable(tableKey).orElseThrow();
         return tableEditsFor(parsed, tableKeyOf).renameEdits(tableKey, table, newTableName);
+    }
+
+    private static List<TextEdit> move(final ParsedDataset parsed, final String tableKey,
+            final String beforeTableKey)
+    {
+        final DatasetTable table = parsed.model().findTable(tableKey).orElseThrow();
+        return tableEditsFor(parsed, INSENSITIVE).moveEdits(tableKey, table, beforeTableKey);
+    }
+
+    private static String moved(final String text, final String tableKey, final String beforeTableKey)
+            throws Exception
+    {
+        final ParsedDataset parsed = ParsedDataset.of(text);
+        return parsed.apply(move(parsed, tableKey, beforeTableKey));
     }
 
     private static List<TextEdit> delete(final ParsedDataset parsed, final String tableKey)
@@ -360,6 +380,204 @@ class TableEditsTest
         assertThat(parsed.apply(edits))
                 .as("The editor does not change a DTD file, and the system identifier is no table name.")
                 .isEqualTo("<!DOCTYPE dataset SYSTEM \"USERS.dtd\">\n" + TEXT.replace("USERS", "PEOPLE"));
+    }
+
+    @Test
+    void testMoveEdits_whenMovingTheLastTableToTheFront_insertsItAfterTheDatasetStartTag() throws Exception
+    {
+        final String text = "<dataset>\n  <!-- users -->\n" + USERS_ROWS + "  <!-- orders -->\n" + ORDER
+                + "</dataset>\n";
+
+        assertThat(moved(text, "ORDERS", "USERS")).as("Only the element may move, not the comments.")
+                .isEqualTo("<dataset>\n" + ORDER + "  <!-- users -->\n" + USERS_ROWS
+                        + "  <!-- orders -->\n</dataset>\n");
+    }
+
+    @Test
+    void testMoveEdits_whenMovingATableToTheEnd_gathersItsElementsAfterTheLastElement() throws Exception
+    {
+        assertThat(moved(SCATTERED_A, "A", null)).as("Both elements of A must follow C, in their order.")
+                .isEqualTo("<dataset>\n  <B ID=\"1\"/>\n  <C ID=\"1\"/>\n  <A ID=\"1\"/>\n  <A ID=\"2\"/>\n"
+                        + "</dataset>\n");
+    }
+
+    @Test
+    void testMoveEdits_whenTheInsertionStartsWhereADeletionStarts_listsTheInsertionFirst() throws Exception
+    {
+        final ParsedDataset parsed = ParsedDataset.of(SCATTERED_A);
+        final int secondLineOfA = SCATTERED_A.indexOf("  <A ID=\"2\"/>");
+
+        final List<TextEdit> edits = move(parsed, "A", "C");
+
+        assertThat(edits).as("The joined edits of a large move need the insertion before the deletion.")
+                .extracting(TextEdit::getClass, TextEdit::getOffset)
+                .containsExactly(tuple(InsertEdit.class, secondLineOfA),
+                        tuple(DeleteEdit.class, SCATTERED_A.indexOf("  <A ID=\"1\"/>")),
+                        tuple(DeleteEdit.class, secondLineOfA));
+        assertThat(parsed.apply(edits)).as("Both elements of A must come between B and C.")
+                .isEqualTo("<dataset>\n  <B ID=\"1\"/>\n  <A ID=\"1\"/>\n  <A ID=\"2\"/>\n  <C ID=\"1\"/>\n"
+                        + "</dataset>\n");
+    }
+
+    @Test
+    void testMoveEdits_whenTheDatasetIsOnOneLine_movesTheElementsInline() throws Exception
+    {
+        final String text = "<dataset><A ID=\"1\"/><B ID=\"1\"/><C ID=\"1\"/></dataset>";
+
+        assertThat(moved(text, "C", "A")).as("C must come first, on the same line.")
+                .isEqualTo("<dataset><C ID=\"1\"/><A ID=\"1\"/><B ID=\"1\"/></dataset>");
+        assertThat(moved(text, "A", null)).as("A must come last, on the same line.")
+                .isEqualTo("<dataset><B ID=\"1\"/><C ID=\"1\"/><A ID=\"1\"/></dataset>");
+    }
+
+    @Test
+    void testMoveEdits_whenACommentFollowsThePreviousElement_putsTheElementsOnTheLinesAfterIt()
+            throws Exception
+    {
+        final String text = "<dataset>\n  <A ID=\"1\"/> <!-- parent -->\n  <B ID=\"1\"/>\n"
+                + "  <C ID=\"1\"/>\n  <C ID=\"2\"/>\n</dataset>\n";
+
+        assertThat(moved(text, "C", "B")).as("The comment must stay on the line of A.")
+                .isEqualTo("<dataset>\n  <A ID=\"1\"/> <!-- parent -->\n  <C ID=\"1\"/>\n"
+                        + "  <C ID=\"2\"/>\n  <B ID=\"1\"/>\n</dataset>\n");
+    }
+
+    @Test
+    void testMoveEdits_whenACommentFollowsTheDatasetStartTag_putsTheElementOnTheLineAfterIt()
+            throws Exception
+    {
+        final String text =
+                "<dataset> <!-- data -->\n  <A ID=\"1\"/>\n  <B ID=\"1\"/>\n</dataset>\n";
+
+        assertThat(moved(text, "B", "A")).as("The comment must stay on the line of the start tag.")
+                .isEqualTo("<dataset> <!-- data -->\n  <B ID=\"1\"/>\n  <A ID=\"1\"/>\n</dataset>\n");
+    }
+
+    @Test
+    void testMoveEdits_whenTheCommentAfterThePreviousElementSpansLines_putsTheElementAfterItsLastLine()
+            throws Exception
+    {
+        final String text = "<dataset>\n  <A ID=\"1\"/> <!-- one -->  <!-- two\n  lines -->\n"
+                + "  <B ID=\"1\"/>\n  <C ID=\"1\"/>\n</dataset>\n";
+
+        assertThat(moved(text, "C", "B")).as("The element must not land inside the comment.")
+                .isEqualTo("<dataset>\n  <A ID=\"1\"/> <!-- one -->  <!-- two\n  lines -->\n"
+                        + "  <C ID=\"1\"/>\n  <B ID=\"1\"/>\n</dataset>\n");
+    }
+
+    @Test
+    void testMoveEdits_whenAnElementFollowsTheCommentOnTheLine_movesTheElementInline() throws Exception
+    {
+        final String text = "<dataset>\n  <A ID=\"1\"/> <!-- a --> <B ID=\"1\"/>\n  <C ID=\"1\"/>\n"
+                + "</dataset>\n";
+
+        assertThat(moved(text, "C", "B")).as("C must come before B, which shares the line of A.")
+                .isEqualTo("<dataset>\n  <A ID=\"1\"/><C ID=\"1\"/> <!-- a --> <B ID=\"1\"/>\n"
+                        + "</dataset>\n");
+    }
+
+    @Test
+    void testMoveEdits_whenAnElementHasContent_movesTheWholeElement() throws Exception
+    {
+        final String elementWithContent = "  <B ID=\"1\">\n    <!-- kept inside B -->\n  </B>\n";
+
+        assertThat(moved("<dataset>\n  <A ID=\"1\"/>\n" + elementWithContent + "</dataset>\n", "B", "A"))
+                .as("The element must move from its start tag to its end tag.")
+                .isEqualTo("<dataset>\n" + elementWithContent + "  <A ID=\"1\"/>\n</dataset>\n");
+    }
+
+    @Test
+    void testMoveEdits_whenTheTableHasAMarkerElement_movesItToo() throws Exception
+    {
+        assertThat(moved("<dataset>\n" + ORDER + "  <USERS/>\n" + USERS_ROWS + "</dataset>\n", "USERS",
+                "ORDERS")).as("The element without attributes is one of the table's elements.")
+                .isEqualTo("<dataset>\n  <USERS/>\n" + USERS_ROWS + ORDER + "</dataset>\n");
+    }
+
+    @Test
+    void testMoveEdits_whenTheTableIsInPlaceAlready_returnsNoEdits()
+    {
+        final ParsedDataset parsed =
+                ParsedDataset.of("<dataset><A ID=\"1\"/><B ID=\"1\"/><C ID=\"1\"/></dataset>");
+
+        assertThat(move(parsed, "B", "C")).as("B comes directly before C already.").isEmpty();
+        assertThat(move(parsed, "C", null)).as("C is the last table already.").isEmpty();
+        assertThat(move(parsed, "B", "B")).as("A table cannot come before itself, so it stays.").isEmpty();
+    }
+
+    @Test
+    void testMoveEdits_whenElementsHaveTheirOwnIndentation_keepsIt() throws Exception
+    {
+        assertThat(moved("<dataset>\n  <A ID=\"1\"/>\n\t<B ID=\"1\"/>\n      <B ID=\"2\"/>\n</dataset>\n",
+                "B", "A")).as("Each element must keep the white space before it.")
+                .isEqualTo("<dataset>\n\t<B ID=\"1\"/>\n      <B ID=\"2\"/>\n  <A ID=\"1\"/>\n</dataset>\n");
+    }
+
+    @Test
+    void testMoveEdits_whenAnElementSharesItsLine_givesItALineWithTheIndentationOfTheChildren()
+            throws Exception
+    {
+        assertThat(moved("<dataset>\n  <A ID=\"1\"/><B ID=\"1\"/>\n</dataset>\n", "B", "A"))
+                .as("B has no indentation of its own, so it gets that of the first child.")
+                .isEqualTo("<dataset>\n  <B ID=\"1\"/>\n  <A ID=\"1\"/>\n</dataset>\n");
+    }
+
+    @Test
+    void testMoveEdits_whenTheLineDelimiterIsCrLf_insertsCrLf() throws Exception
+    {
+        final String text = "<dataset>\r\n  <A ID=\"1\"/>\r\n  <B ID=\"1\"/>\r\n</dataset>\r\n";
+        final ParsedDataset parsed = ParsedDataset.of(text, FlatXmlOptions.DBUNIT_DEFAULTS, "\r\n");
+
+        assertThat(parsed.apply(move(parsed, "B", "A"))).as("Every line must keep its delimiter.")
+                .isEqualTo("<dataset>\r\n  <B ID=\"1\"/>\r\n  <A ID=\"1\"/>\r\n</dataset>\r\n");
+    }
+
+    @Test
+    void testMoveEdits_whenTheTableIsOnlyDeclared_throwsDatasetEditException()
+    {
+        final ParsedDataset parsed = datasetWithDeclaredPets();
+
+        assertThatThrownBy(() -> move(parsed, "PETS", "USERS"))
+                .as("A table without an element has nothing to move.")
+                .isInstanceOf(DatasetEditException.class)
+                .hasMessage(NLS.bind(Messages.Edit_moveTableIsDeclaredOnly, "PETS"));
+    }
+
+    @Test
+    void testMoveEdits_whenTheBeforeTableIsOnlyDeclared_throwsDatasetEditException()
+    {
+        final ParsedDataset parsed = datasetWithDeclaredPets();
+
+        assertThatThrownBy(() -> move(parsed, "USERS", "PETS"))
+                .as("A table without an element has no place in the file.")
+                .isInstanceOf(DatasetEditException.class)
+                .hasMessage(NLS.bind(Messages.Edit_moveTableBeforeDeclaredOnly, "USERS", "PETS"));
+    }
+
+    private static ParsedDataset datasetWithDeclaredPets()
+    {
+        return ParsedDataset.withDtd(TEXT, "<!ELEMENT dataset (USERS*, ORDERS*, PETS*)>"
+                + "<!ELEMENT USERS EMPTY><!ATTLIST USERS ID CDATA #IMPLIED NAME CDATA #IMPLIED>"
+                + "<!ELEMENT ORDERS EMPTY><!ATTLIST ORDERS ID CDATA #IMPLIED>"
+                + "<!ELEMENT PETS EMPTY><!ATTLIST PETS ID CDATA #IMPLIED>");
+    }
+
+    @Test
+    void testMoveEdits_whenNoTableHasTheBeforeKey_throwsDatasetEditException()
+    {
+        final ParsedDataset parsed = ParsedDataset.of(TEXT);
+
+        assertThatThrownBy(() -> move(parsed, "USERS", "GONE")).as("No table has that key.")
+                .isInstanceOf(DatasetEditException.class)
+                .hasMessage(NLS.bind(Messages.Edit_noSuchTable, "GONE"));
+    }
+
+    @Test
+    void testMoveEdits_whenTableNamesDifferInCase_movesEverySpellingOfTheTable() throws Exception
+    {
+        assertThat(moved("<dataset>\n  <users ID=\"1\"/>\n" + ORDER + "  <USERS ID=\"2\"/>\n</dataset>\n",
+                "USERS", null)).as("Both spellings are one table when names are case-insensitive.")
+                .isEqualTo("<dataset>\n" + ORDER + "  <users ID=\"1\"/>\n  <USERS ID=\"2\"/>\n</dataset>\n");
     }
 
     @Test

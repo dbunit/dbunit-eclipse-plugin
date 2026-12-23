@@ -447,6 +447,18 @@ public final class FlatXmlDatasetDocument implements TextDatasetDocument
     }
 
     @Override
+    public void moveTable(final String tableKey, final String beforeTableKey)
+    {
+        final DatasetTable tableToMove = editableTable(tableKey);
+        final List<TextEdit> edits = tableEdits().moveEdits(tableKey, tableToMove, beforeTableKey);
+        if (!edits.isEmpty())
+        {
+            applier.apply(document, edits);
+            refreshInternal(ChangeOrigin.EDIT);
+        }
+    }
+
+    @Override
     public void deleteTable(final String tableKey)
     {
         final DatasetTable tableToDelete = editableTable(tableKey);

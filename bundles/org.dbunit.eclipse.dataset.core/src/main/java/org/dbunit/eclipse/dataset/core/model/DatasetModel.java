@@ -125,6 +125,26 @@ public final class DatasetModel
     }
 
     /**
+     * Returns the tables that have an element in the source, in model order: every table but those that the
+     * DTD declares and the source has no element for, which always come after them.
+     *
+     * @return An unmodifiable list of the tables that are not only declared.
+     * @since 1.1.0
+     */
+    public List<DatasetTable> getTablesWithElements()
+    {
+        final List<DatasetTable> tablesWithElements = new ArrayList<>();
+        for (final DatasetTable table : tables)
+        {
+            if (!table.isDeclaredOnly())
+            {
+                tablesWithElements.add(table);
+            }
+        }
+        return List.copyOf(tablesWithElements);
+    }
+
+    /**
      * Finds a table by its key.
      *
      * @param tableKey The key to look up, as returned by {@link DatasetTable#getKey()}.

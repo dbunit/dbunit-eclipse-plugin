@@ -22,6 +22,7 @@ package org.dbunit.eclipse.dataset.core.flatxml;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.UnaryOperator;
 
@@ -34,16 +35,17 @@ import org.dbunit.eclipse.dataset.core.model.DatasetTable;
 import org.eclipse.jface.text.IRegion;
 import org.eclipse.osgi.util.NLS;
 import org.eclipse.text.edits.DeleteEdit;
+import org.eclipse.text.edits.InsertEdit;
 import org.eclipse.text.edits.ReplaceEdit;
 import org.eclipse.text.edits.TextEdit;
 
 /**
- * Plans the text edits that add, rename, and delete tables, and checks the names of tables. A table is
+ * Plans the text edits that add, rename, move, and delete tables, and checks the names of tables. A table is
  * nothing but the elements that share a name: adding one inserts an empty element, renaming one rewrites the
  * start tag and the end tag of each of its elements and the names that the internal subset of the DOCTYPE
- * gives the table, and deleting one removes the elements. It plans against the index and the layout of the
- * {@link EditContext}, and checks names against the model that it is created with, all of which are meant for
- * one operation.
+ * gives the table, moving one takes the elements to another place, and deleting one removes the elements. It
+ * plans against the index and the layout of the {@link EditContext}, and checks names against the model that
+ * it is created with, all of which are meant for one operation.
  */
 final class TableEdits
 {
@@ -119,6 +121,143 @@ final class TableEdits
     }
 
     /**
+     * Plans moving a table so that it comes directly before another table: an insertion of a copy of each of
+     * its elements, in their order, directly after the last element of another table that comes before the
+     * new place, or after the start tag of the root when there is none, then the deletion of each element,
+     * which goes with its line when it is alone on it. The insertion is first, because it may start where a
+     * deletion starts.
+     *
+     * @param tableKey The key of the table.
+     * @param table The table.
+     * @param beforeTableKey The key of the table that the table is to come directly before, or null to move
+     *                       it after every table that has an element.
+     * @return The edits; none when the table has that place already.
+     * @throws DatasetEditException When the table or the other table exists only in the DTD, or no table has
+     *                              the other key.
+     */
+    List<TextEdit> moveEdits(final String tableKey, final DatasetTable table, final String beforeTableKey)
+    {
+        if (table.isDeclaredOnly())
+        {
+            throw new DatasetEditException(
+                    NLS.bind(Messages.Edit_moveTableIsDeclaredOnly, table.getName()));
+        }
+        if (beforeTableKey != null)
+        {
+            requireTableWithElements(table, beforeTableKey);
+        }
+        if (isInPlace(tableKey, beforeTableKey))
+        {
+            return List.of();
+        }
+
+        final int limit = beforeTableKey == null ? Integer.MAX_VALUE
+                : index.getFirstElement(beforeTableKey).offset();
+        final FlatXmlElement anchor = lastElementOfAnotherTableBefore(tableKey, limit);
+        final List<FlatXmlElement> elements = index.getAllElementsInOrder(tableKey);
+        final List<TextEdit> edits = new ArrayList<>();
+        edits.add(insertionAfter(anchor, elements));
+        edits.addAll(deletionsOf(elements));
+        return edits;
+    }
+
+    /**
+     * Requires that a table that another one is to come before exists and has an element.
+     */
+    private void requireTableWithElements(final DatasetTable tableToMove, final String beforeTableKey)
+    {
+        final DatasetTable beforeTable = model.findTable(beforeTableKey).orElseThrow(
+                () -> new DatasetEditException(NLS.bind(Messages.Edit_noSuchTable, beforeTableKey)));
+        if (beforeTable.isDeclaredOnly())
+        {
+            throw new DatasetEditException(NLS.bind(Messages.Edit_moveTableBeforeDeclaredOnly,
+                    tableToMove.getName(), beforeTable.getName()));
+        }
+    }
+
+    /**
+     * Returns whether a table already comes directly before another one, or, when there is no other one,
+     * after every other table that has an element.
+     */
+    private boolean isInPlace(final String tableKey, final String beforeTableKey)
+    {
+        final List<String> tableKeys =
+                model.getTablesWithElements().stream().map(DatasetTable::getKey).toList();
+        final int nextIndex = tableKeys.indexOf(tableKey) + 1;
+        final String nextTableKey = nextIndex < tableKeys.size() ? tableKeys.get(nextIndex) : null;
+        return tableKey.equals(beforeTableKey) || Objects.equals(nextTableKey, beforeTableKey);
+    }
+
+    /**
+     * Returns the last element that starts before an offset and is not one of a table's, or null when there
+     * is none.
+     */
+    private FlatXmlElement lastElementOfAnotherTableBefore(final String tableKey, final int limit)
+    {
+        FlatXmlElement last = null;
+        for (final FlatXmlElement element : index.getElements())
+        {
+            if (element.offset() >= limit)
+            {
+                break;
+            }
+            if (!tableKeyOf.apply(element.name()).equals(tableKey))
+            {
+                last = element;
+            }
+        }
+        return last;
+    }
+
+    /**
+     * Returns the edit that inserts a copy of elements after an anchor: on lines of their own when nothing
+     * but comments follows the anchor on its line, and right after the anchor otherwise.
+     *
+     * @param anchor The element to insert after, or null to insert after the start tag of the root.
+     * @param elements The elements to copy.
+     */
+    private TextEdit insertionAfter(final FlatXmlElement anchor, final List<FlatXmlElement> elements)
+    {
+        final int anchorEnd = anchor == null ? index.getRoot().startTagEndOffset() : anchor.endOffset();
+        final int nextLineStart = layout.nextLineStartWhenOnlyCommentsFollow(anchorEnd);
+        return nextLineStart < 0 ? new InsertEdit(anchorEnd, inlineTextOf(elements))
+                : new InsertEdit(nextLineStart, linesOf(elements));
+    }
+
+    private String inlineTextOf(final List<FlatXmlElement> elements)
+    {
+        final StringBuilder inlineText = new StringBuilder();
+        for (final FlatXmlElement element : elements)
+        {
+            inlineText.append(textOf(element));
+        }
+        return inlineText.toString();
+    }
+
+    /**
+     * Returns the text of elements with each one on a line of its own. An element keeps the indentation that
+     * it has at the start of its line, and gets the one of the root's children otherwise.
+     */
+    private String linesOf(final List<FlatXmlElement> elements)
+    {
+        final String childIndentation = layout.childIndentation(index.getRoot(), index.getElements());
+        final StringBuilder lines = new StringBuilder();
+        for (final FlatXmlElement element : elements)
+        {
+            final boolean startsItsLine = layout.isAtStartOfItsLine(element.offset());
+            lines.append(startsItsLine ? layout.indentOf(element) : childIndentation);
+            lines.append(textOf(element));
+            lines.append(layout.getLineDelimiter());
+        }
+        return lines.toString();
+    }
+
+    private String textOf(final FlatXmlElement element)
+    {
+        return index.getText().substring(element.offset(), element.endOffset());
+    }
+
+    /**
      * Plans deleting a table: each of its elements goes with its line when it is alone on it.
      *
      * @param tableKey The key of the table.
@@ -134,7 +273,11 @@ final class TableEdits
                     NLS.bind(Messages.Edit_deleteTableIsDeclaredOnly, table.getName()));
         }
 
-        final List<FlatXmlElement> elements = index.getAllElementsInOrder(tableKey);
+        return deletionsOf(index.getAllElementsInOrder(tableKey));
+    }
+
+    private List<TextEdit> deletionsOf(final List<FlatXmlElement> elements)
+    {
         final List<TextEdit> edits = new ArrayList<>();
         for (final FlatXmlElement element : elements)
         {

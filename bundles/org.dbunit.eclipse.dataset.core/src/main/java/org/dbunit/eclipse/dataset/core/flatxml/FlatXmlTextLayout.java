@@ -34,6 +34,10 @@ import org.eclipse.text.edits.TextEdit;
  */
 final class FlatXmlTextLayout
 {
+    private static final String COMMENT_START = "<!--";
+
+    private static final String COMMENT_END = "-->";
+
     private final String text;
 
     private final String lineDelimiter;
@@ -104,6 +108,22 @@ final class FlatXmlTextLayout
     int startOfLineContaining(final int offset)
     {
         return lineStartOffset(offset);
+    }
+
+    /**
+     * Returns the start of the line after the line that holds an offset, when only whitespace and comments
+     * follow the offset on its line. When one of the comments spans lines, its last line counts as the line
+     * of the offset, so the returned offset is never inside a comment.
+     *
+     * @param offset The offset, such as the end of an element.
+     * @return The offset just after the delimiter that ends the line, or -1 when something other than
+     *         whitespace and comments follows the offset on its line or no delimiter ends it.
+     */
+    int nextLineStartWhenOnlyCommentsFollow(final int offset)
+    {
+        final int lineEnd = lineEndWhenOnlyWhitespaceFollows(endOfCommentsAfter(offset));
+        final int delimiterLength = lineEnd < 0 ? 0 : delimiterLengthAt(lineEnd);
+        return delimiterLength == 0 ? -1 : lineEnd + delimiterLength;
     }
 
     /**
@@ -186,6 +206,38 @@ final class FlatXmlTextLayout
             {
                 return -1;
             }
+            index++;
+        }
+        return index;
+    }
+
+    /**
+     * Returns the end of the last of the comments that follow an offset with only whitespace, and no line
+     * break, before each of them, or the offset when no comment follows it so.
+     */
+    private int endOfCommentsAfter(final int offset)
+    {
+        int end = offset;
+        int commentStart = endOfWhitespaceOnLine(end);
+        while (text.startsWith(COMMENT_START, commentStart))
+        {
+            final int commentEnd = text.indexOf(COMMENT_END, commentStart + COMMENT_START.length());
+            if (commentEnd < 0)
+            {
+                return end;
+            }
+            end = commentEnd + COMMENT_END.length();
+            commentStart = endOfWhitespaceOnLine(end);
+        }
+        return end;
+    }
+
+    private int endOfWhitespaceOnLine(final int offset)
+    {
+        int index = offset;
+        while (index < text.length() && !isLineBreakChar(text.charAt(index))
+                && XmlNames.isWhitespace(text.charAt(index)))
+        {
             index++;
         }
         return index;
