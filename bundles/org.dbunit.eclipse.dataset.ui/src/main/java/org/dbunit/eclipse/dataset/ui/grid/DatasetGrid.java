@@ -578,12 +578,16 @@ public final class DatasetGrid
         columnWidths.remember(currentTable, bodyDataLayer);
         if (currentTable != null && sameStructure(currentTable, newTable))
         {
+            if (isEditedRowChanged(currentTable, newTable))
+            {
+                cancelEdits();
+            }
             currentTable = newTable;
             natTable.refresh(false);
             return;
         }
 
-        cancelEditsOfTheOldStructure();
+        cancelEdits();
 
         // Copy the anchor: the refresh clears the selection, which resets the layer's anchor object.
         final PositionCoordinate oldAnchor = new PositionCoordinate(selectionLayer.getSelectionAnchor());
@@ -595,11 +599,29 @@ public final class DatasetGrid
     }
 
     /**
-     * Cancels an open cell editor and an open edit dialog, because each commits to the position of the cell
-     * it was opened for, which another row or column may fill after the structure changed. When the value of
-     * the editor changed the structure itself, the grid made the edit, so there is nothing to tell the user.
+     * Returns whether a change from outside the grid gave the row of an open cell editor or an open edit
+     * dialog other values. Both tables have the same number of rows and the same columns.
      */
-    private void cancelEditsOfTheOldStructure()
+    private boolean isEditedRowChanged(final DatasetTable oldTable, final DatasetTable newTable)
+    {
+        final ICellEditor editor =
+                dialogEditor.isDialogOpen() ? dialogEditor : natTable.getActiveCellEditor();
+        if (editor == null || bodyDataProvider.isWritingValue())
+        {
+            return false;
+        }
+        final int rowIndex = editor.getRowIndex();
+        final List<String> oldValues = oldTable.getRows().get(rowIndex).getValues();
+        final List<String> newValues = newTable.getRows().get(rowIndex).getValues();
+        return !oldValues.equals(newValues);
+    }
+
+    /**
+     * Cancels an open cell editor and an open edit dialog, because each commits to the position of the cell
+     * it was opened for, which may hold another cell after the table changed. When the value of the editor
+     * changed the table itself, the grid made the edit, so there is nothing to tell the user.
+     */
+    private void cancelEdits()
     {
         final boolean editing = natTable.getActiveCellEditor() != null || dialogEditor.isDialogOpen();
         if (editing)
