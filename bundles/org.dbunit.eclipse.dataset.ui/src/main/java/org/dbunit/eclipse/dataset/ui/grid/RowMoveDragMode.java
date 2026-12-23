@@ -21,7 +21,6 @@
 package org.dbunit.eclipse.dataset.ui.grid;
 
 import org.dbunit.eclipse.dataset.core.edit.DatasetDocument;
-import org.dbunit.eclipse.dataset.core.edit.DatasetEditException;
 import org.dbunit.eclipse.dataset.core.model.DatasetModel;
 import org.dbunit.eclipse.dataset.ui.Messages;
 import org.eclipse.nebula.widgets.nattable.NatTable;
@@ -191,14 +190,6 @@ final class RowMoveDragMode extends AutoScrollDragMode
         mouseUp(grid.getNatTable(), gesture.press());
     }
 
-    private void dropRows(final DraggedRows rows, final RowDrop rowDrop)
-    {
-        if (context().executeEdit(() -> moveRows(rows, rowDrop)))
-        {
-            grid.selectRows(rowDrop.newFirstRowIndex(), rowDrop.rowCount());
-        }
-    }
-
     /**
      * Returns where a release drops the rows, or null when it drops nothing. The release can be at another
      * place than the last move of the pointer.
@@ -216,18 +207,23 @@ final class RowMoveDragMode extends AutoScrollDragMode
 
     /**
      * Moves the rows, unless the dataset changed after the drag started, as the indexes of the drag may be
-     * those of other rows by then. The edit checks this itself, because the validation of the editor's
-     * input, which comes before it, can reload the file.
+     * those of other rows by then.
      */
-    private void moveRows(final DraggedRows rows, final RowDrop rowDrop)
+    private void dropRows(final DraggedRows rows, final RowDrop rowDrop)
     {
         final DatasetDocument document = context().getDatasetDocument();
         document.refresh();
         if (!document.getModel().equals(rows.model()))
         {
-            throw new DatasetEditException(Messages.RowMoveDragMode_datasetChanged);
+            context().setStatusErrorMessage(Messages.RowMoveDragMode_datasetChanged);
+            return;
         }
-        document.moveRows(rows.tableKey(), rowDrop.firstRowIndex(), rowDrop.rowCount(), rowDrop.delta());
+        final boolean moved = context().executeEdit(() -> document.moveRows(rows.tableKey(),
+                rowDrop.firstRowIndex(), rowDrop.rowCount(), rowDrop.delta()));
+        if (moved)
+        {
+            grid.selectRows(rowDrop.newFirstRowIndex(), rowDrop.rowCount());
+        }
     }
 
     private DatasetGridContext context()

@@ -65,22 +65,26 @@ public interface DatasetGridContext
     boolean isDarkTheme();
 
     /**
-     * Runs an edit, reporting a rejected edit through the editor's status line.
+     * Runs an edit, reporting a rejected edit through the editor's status line. The edit may use the
+     * positions of rows and columns from before the call: it does not run when the validation of the editor
+     * input replaces the text with that of a changed file, which the status line reports too.
      *
      * @param edit The edit to run.
      * @return True when the edit ran; false when the page is not editable, the editor input could not be
-     *         validated, or the edit was rejected.
+     *         validated, its validation replaced the text, or the edit was rejected.
      */
     boolean executeEdit(Runnable edit);
 
     /**
      * Runs a multi-cell edit (paste, fill down, delete rows), reporting a rejected edit through a modal
-     * error dialog instead of just the status line, since the user expects a larger effect.
+     * error dialog instead of just the status line, since the user expects a larger effect. Like
+     * {@link #executeEdit}, it does not run the edit when the validation of the editor input replaces the
+     * text, which the status line reports.
      *
      * @param title The dialog's title, naming the command.
      * @param edit The edit to run.
      * @return True when the edit ran; false when the page is not editable, the editor input could not be
-     *         validated, or the edit was rejected.
+     *         validated, its validation replaced the text, or the edit was rejected.
      */
     boolean executeMultiCellEdit(String title, Runnable edit);
 

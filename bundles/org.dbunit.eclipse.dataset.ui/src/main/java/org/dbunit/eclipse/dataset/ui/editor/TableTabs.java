@@ -27,7 +27,6 @@ import java.util.Map;
 import java.util.Set;
 
 import org.dbunit.eclipse.dataset.core.edit.DatasetDocument;
-import org.dbunit.eclipse.dataset.core.edit.DatasetEditException;
 import org.dbunit.eclipse.dataset.core.edit.TableChanges;
 import org.dbunit.eclipse.dataset.core.model.CellAddress;
 import org.dbunit.eclipse.dataset.core.model.DatasetModel;
@@ -228,8 +227,7 @@ final class TableTabs
 
     /**
      * Moves a table whose tab the user dragged, unless the dataset changed after the drag started, as the
-     * tabs may have moved under the pointer by then. The edit checks this itself, because the validation of
-     * the editor's input, which comes before it, can reload the file.
+     * tabs may have moved under the pointer by then.
      *
      * @param tableKey The key of the table to move.
      * @param beforeTableKey The key of the table that it is to come directly before, or null to move it
@@ -238,14 +236,12 @@ final class TableTabs
      */
     void moveTable(final String tableKey, final String beforeTableKey, final DatasetModel dragModel)
     {
-        context.executeEdit(() ->
+        if (!refreshedModel().equals(dragModel))
         {
-            if (!refreshedModel().equals(dragModel))
-            {
-                throw new DatasetEditException(Messages.TableTabs_datasetChanged);
-            }
-            context.getDatasetDocument().moveTable(tableKey, beforeTableKey);
-        });
+            context.setStatusErrorMessage(Messages.TableTabs_datasetChanged);
+            return;
+        }
+        context.executeEdit(() -> context.getDatasetDocument().moveTable(tableKey, beforeTableKey));
     }
 
     void selectCell(final CellAddress address)

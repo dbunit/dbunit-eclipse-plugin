@@ -40,6 +40,7 @@ import org.dbunit.eclipse.dataset.core.model.DatasetProblem;
 import org.dbunit.eclipse.dataset.core.model.DatasetTable;
 import org.dbunit.eclipse.dataset.core.model.ProblemCode;
 import org.dbunit.eclipse.dataset.ui.DatasetUiPlugin;
+import org.dbunit.eclipse.dataset.ui.actions.DatasetCommandIds;
 import org.dbunit.eclipse.dataset.ui.preferences.PreferenceKeys;
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IMarker;
@@ -61,13 +62,18 @@ import org.eclipse.nebula.widgets.nattable.layer.event.ILayerEvent;
 import org.eclipse.nebula.widgets.nattable.layer.event.VisualRefreshEvent;
 import org.eclipse.nebula.widgets.nattable.style.DisplayMode;
 import org.eclipse.swt.SWT;
+import org.eclipse.swt.custom.CTabFolder;
 import org.eclipse.swt.custom.CTabItem;
+import org.eclipse.swt.graphics.Rectangle;
 import org.eclipse.swt.widgets.Composite;
+import org.eclipse.swt.widgets.Event;
 import org.eclipse.ui.IEditorInput;
 import org.eclipse.ui.IEditorPart;
 import org.eclipse.ui.IWorkbenchPage;
 import org.eclipse.ui.IWorkbenchWindow;
 import org.eclipse.ui.PlatformUI;
+import org.eclipse.ui.actions.ActionFactory;
+import org.eclipse.ui.handlers.IHandlerService;
 import org.eclipse.ui.ide.IDE;
 import org.eclipse.ui.ide.IGotoMarker;
 import org.eclipse.ui.texteditor.AbstractTextEditor;
@@ -97,6 +103,12 @@ class FlatXmlDatasetEditorTest
     private static final String CHANGED_USERS = "<dataset><USERS ID=\"1\" NAME=\"Zed\"/></dataset>";
 
     private static final String OTHER_DATASET = "<dataset><ORDERS ID=\"1\"/></dataset>";
+
+    private static final String ALICE_AND_BOB =
+            "<dataset><USERS ID=\"1\" NAME=\"Alice\"/><USERS ID=\"2\" NAME=\"Bob\"/></dataset>";
+
+    private static final String ZED_ALICE_AND_BOB = "<dataset><USERS ID=\"0\" NAME=\"Zed\"/>"
+            + "<USERS ID=\"1\" NAME=\"Alice\"/><USERS ID=\"2\" NAME=\"Bob\"/></dataset>";
 
     @AfterEach
     void restoreDefaultPreferences()
@@ -707,6 +719,107 @@ class FlatXmlDatasetEditorTest
             assertThat(documentText(editor)).as("Replace must give the editor the text of the file.")
                     .isEqualTo(CHANGED_USERS);
         }
+    }
+
+    @Test
+    void testDeleteRows_whenTheUserReplacesTheTextWithTheChangedFile_deletesNothing() throws Exception
+    {
+        setLightweightAutoRefresh(false);
+        try (UiTestWorkspace workspace = new UiTestWorkspace();
+                MessageDialogDriver dialogDriver = new MessageDialogDriver())
+        {
+            final IFile file = workspace.createFile("dataset.xml", ALICE_AND_BOB);
+            final FlatXmlDatasetEditor editor = (FlatXmlDatasetEditor) workspace.open(file);
+            final IHandlerService handlerService =
+                    editor.getEditorSite().getService(IHandlerService.class);
+            editor.getTablesPage().selectRegion(0, 1, 1, 1);
+            UiTestWorkspace.changeOnDisk(file, ZED_ALICE_AND_BOB);
+            dialogDriver.pressButtonOfNextDialog(MessageDialogDriver.REPLACE_BUTTON_OF_CHANGED_FILE_DIALOG);
+
+            handlerService.executeCommand(DatasetCommandIds.DELETE_ROWS, null);
+
+            assertThat(dialogDriver.hasHandledDialog())
+                    .as("The first edit must ask whether to replace the text with the file's.").isTrue();
+            assertThat(documentText(editor))
+                    .as("Bob was selected, and Alice is at that row now, so neither may be deleted.")
+                    .isEqualTo(ZED_ALICE_AND_BOB);
+
+            UiTestWorkspace.processEvents();
+            // The dialog left the Welcome page active, where the command has no handler, so run the action.
+            editor.getTablesPage().selectRegion(0, 2, 2, 1);
+            editor.getTablesPage().getGlobalActionHandler(ActionFactory.DELETE.getId()).run();
+
+            assertThat(documentText(editor)).as("The editor must take the next edit, on the new rows.")
+                    .isEqualTo("<dataset><USERS ID=\"0\" NAME=\"Zed\"/>"
+                            + "<USERS ID=\"1\" NAME=\"Alice\"/></dataset>");
+        }
+    }
+
+    @Test
+    void testDeleteRows_whenTheUserIgnoresTheChangedFile_deletesTheSelectedRow() throws Exception
+    {
+        setLightweightAutoRefresh(false);
+        try (UiTestWorkspace workspace = new UiTestWorkspace();
+                MessageDialogDriver dialogDriver = new MessageDialogDriver())
+        {
+            final IFile file = workspace.createFile("dataset.xml", ALICE_AND_BOB);
+            final FlatXmlDatasetEditor editor = (FlatXmlDatasetEditor) workspace.open(file);
+            final IHandlerService handlerService =
+                    editor.getEditorSite().getService(IHandlerService.class);
+            editor.getTablesPage().selectRegion(0, 1, 1, 1);
+            UiTestWorkspace.changeOnDisk(file, ZED_ALICE_AND_BOB);
+            dialogDriver.pressButtonOfNextDialog(MessageDialogDriver.IGNORE_BUTTON_OF_CHANGED_FILE_DIALOG);
+
+            handlerService.executeCommand(DatasetCommandIds.DELETE_ROWS, null);
+
+            assertThat(dialogDriver.hasHandledDialog())
+                    .as("The first edit must ask whether to replace the text with the file's.").isTrue();
+            assertThat(documentText(editor)).as("The rows are where they were, so Bob must be deleted.")
+                    .isEqualTo("<dataset><USERS ID=\"1\" NAME=\"Alice\"/></dataset>");
+        }
+    }
+
+    @Test
+    void testDragOfATab_whenTheUserIgnoresTheChangedFile_movesTheTable() throws Exception
+    {
+        setLightweightAutoRefresh(false);
+        try (UiTestWorkspace workspace = new UiTestWorkspace();
+                MessageDialogDriver dialogDriver = new MessageDialogDriver())
+        {
+            final IFile file =
+                    workspace.createFile("dataset.xml", "<dataset><A ID=\"1\"/><B ID=\"1\"/></dataset>");
+            final FlatXmlDatasetEditor editor = (FlatXmlDatasetEditor) workspace.open(file);
+            final Composite page = (Composite) editor.getTablesPage().getControl();
+            page.setSize(800, 600);
+            page.layout(true, true);
+            final CTabFolder tabFolder = editor.getTablesPage().getTabFolder();
+            final Rectangle tabOfA = tabFolder.getItem(0).getBounds();
+            final Rectangle tabOfB = tabFolder.getItem(1).getBounds();
+            final int y = tabOfA.y + tabOfA.height / 2;
+            UiTestWorkspace.changeOnDisk(file, OTHER_DATASET);
+            dialogDriver.pressButtonOfNextDialog(MessageDialogDriver.IGNORE_BUTTON_OF_CHANGED_FILE_DIALOG);
+
+            sendMouseEvent(tabFolder, SWT.MouseDown, tabOfB.x + tabOfB.width / 2, y);
+            sendMouseEvent(tabFolder, SWT.DragDetect, tabOfB.x + tabOfB.width / 2, y);
+            sendMouseEvent(tabFolder, SWT.MouseMove, tabOfA.x + 2, y);
+            sendMouseEvent(tabFolder, SWT.MouseUp, tabOfA.x + 2, y);
+            UiTestWorkspace.processEvents();
+
+            assertThat(dialogDriver.hasHandledDialog())
+                    .as("The drop must ask whether to replace the text with that of the file.").isTrue();
+            assertThat(documentText(editor)).as("The text did not change during the drag, so B must move.")
+                    .isEqualTo("<dataset><B ID=\"1\"/><A ID=\"1\"/></dataset>");
+        }
+    }
+
+    private static void sendMouseEvent(final CTabFolder tabFolder, final int type, final int x, final int y)
+    {
+        final Event event = new Event();
+        event.x = x;
+        event.y = y;
+        event.button = type == SWT.MouseMove ? 0 : 1;
+        event.stateMask = type == SWT.MouseDown ? SWT.NONE : SWT.BUTTON1;
+        tabFolder.notifyListeners(type, event);
     }
 
     @Test

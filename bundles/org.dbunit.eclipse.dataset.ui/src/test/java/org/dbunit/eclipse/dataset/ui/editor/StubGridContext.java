@@ -34,12 +34,12 @@ import org.eclipse.swt.widgets.Text;
 
 /**
  * A {@link DatasetGridContext} for tests that need grids but not a page: it is editable unless a test says
- * otherwise, runs every edit directly, keeps the message of an edit that was refused, and does nothing else.
+ * otherwise, runs every edit directly, keeps the last error message, and does nothing else.
  */
 final class StubGridContext implements DatasetGridContext
 {
     /**
-     * The message of the last edit when it was refused, or null.
+     * The last error message of the status line, or null when an edit ran after it.
      */
     String lastErrorMessage;
 
@@ -203,7 +203,7 @@ final class StubGridContext implements DatasetGridContext
     @Override
     public void setStatusErrorMessage(final String message)
     {
-        // The stub has no status line.
+        lastErrorMessage = message;
     }
 
     @Override

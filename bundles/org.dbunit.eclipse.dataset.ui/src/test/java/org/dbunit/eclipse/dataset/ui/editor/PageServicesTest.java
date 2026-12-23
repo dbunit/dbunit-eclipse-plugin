@@ -27,8 +27,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.dbunit.eclipse.dataset.core.edit.DatasetEditException;
+import org.dbunit.eclipse.dataset.ui.Messages;
 import org.eclipse.jface.action.StatusLineManager;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Display;
@@ -71,6 +73,10 @@ class PageServicesTest
 
     private AtomicInteger inputStateChecks;
 
+    private AtomicReference<String> text;
+
+    private AtomicReference<String> textAfterValidation;
+
     private PageServices services;
 
     @BeforeEach
@@ -81,11 +87,14 @@ class PageServicesTest
         editable = new AtomicBoolean(true);
         inputStateValid = new AtomicBoolean(true);
         inputStateChecks = new AtomicInteger();
+        text = new AtomicReference<>("<dataset/>");
+        textAfterValidation = new AtomicReference<>("<dataset/>");
         services = new PageServices(shell, editable::get, () ->
         {
             inputStateChecks.incrementAndGet();
+            text.set(textAfterValidation.get());
             return inputStateValid.get();
-        }, () -> statusLine);
+        }, text::get, () -> statusLine);
     }
 
     @AfterEach
@@ -135,6 +144,33 @@ class PageServicesTest
     }
 
     @Test
+    void testExecuteEdit_whenTheValidationReplacesTheText_doesNotRunTheEditAndSaysWhy()
+    {
+        textAfterValidation.set("<dataset><USERS ID=\"2\"/></dataset>");
+        final AtomicBoolean ran = new AtomicBoolean();
+
+        final boolean executed = services.executeEdit(() -> ran.set(true));
+
+        assertThat(executed).as("An edit that did not run is reported as not executed.").isFalse();
+        assertThat(ran.get()).as("The edit was planned for the old text, so it must not run.").isFalse();
+        assertThat(statusLine.calls).as("The status line must tell that the edit was not made.")
+                .containsExactly("error: " + Messages.PageServices_textReplaced);
+    }
+
+    @Test
+    void testExecuteEdit_whenTheInputStateIsNotValid_doesNotAskForTheTextAgain()
+    {
+        inputStateValid.set(false);
+        textAfterValidation.set(null);
+
+        assertThat(services.executeEdit(() ->
+        {
+            // The edit must not run.
+        })).as("The validation can close the editor, which then has no text to compare.").isFalse();
+        assertThat(statusLine.calls).as("The status line of a closed editor must be left alone.").isEmpty();
+    }
+
+    @Test
     void testExecuteEdit_whenTheEditIsRefused_showsItsMessageInTheStatusLineAndReturnsFalse()
     {
         final boolean executed = services.executeEdit(() ->
@@ -181,6 +217,20 @@ class PageServicesTest
 
         assertThat(executed).as("An edit on an input that cannot be edited is refused.").isFalse();
         assertThat(ran.get()).as("The edit must not run.").isFalse();
+    }
+
+    @Test
+    void testExecuteWithValidInput_whenTheValidationReplacesTheText_doesNotRunTheEditAndSaysWhy()
+    {
+        textAfterValidation.set("<dataset><USERS ID=\"2\"/></dataset>");
+        final AtomicBoolean ran = new AtomicBoolean();
+
+        final boolean executed = services.executeWithValidInput(() -> ran.set(true));
+
+        assertThat(executed).as("An edit that did not run is reported as not executed.").isFalse();
+        assertThat(ran.get()).as("The edit was planned for the old text, so it must not run.").isFalse();
+        assertThat(statusLine.calls).as("The status line must tell that the edit was not made.")
+                .containsExactly("error: " + Messages.PageServices_textReplaced);
     }
 
     @Test
@@ -241,6 +291,20 @@ class PageServicesTest
 
         assertThat(executed).as("An edit on an input that cannot be edited is refused.").isFalse();
         assertThat(ran.get()).as("The edit must not run.").isFalse();
+    }
+
+    @Test
+    void testExecuteMultiCellEdit_whenTheValidationReplacesTheText_doesNotRunTheEditAndSaysWhy()
+    {
+        textAfterValidation.set("<dataset><USERS ID=\"2\"/></dataset>");
+        final AtomicBoolean ran = new AtomicBoolean();
+
+        final boolean executed = services.executeMultiCellEdit("Paste", () -> ran.set(true));
+
+        assertThat(executed).as("An edit that did not run is reported as not executed.").isFalse();
+        assertThat(ran.get()).as("The edit was planned for the old text, so it must not run.").isFalse();
+        assertThat(statusLine.calls).as("The status line must tell that the edit was not made.")
+                .containsExactly("error: " + Messages.PageServices_textReplaced);
     }
 
     @Test

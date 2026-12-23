@@ -163,6 +163,11 @@ which it does automatically for a file in the workspace unless *Refresh using na
 *Preferences > General > Workspace*.
 When the file is not refreshed, as for a file outside the workspace, the editor asks as well.
 
+The editor can also ask when you make a change on the Tables page.
+*Replace editor content* then loads the file without making your change, because its rows and columns may be at other
+places in the file; the status line says so, and you can check the selection and make the change again.
+*Ignore file change* makes your change.
+
 [[rows-columns-tables]]
 == Rows, Columns, and Tables
 
