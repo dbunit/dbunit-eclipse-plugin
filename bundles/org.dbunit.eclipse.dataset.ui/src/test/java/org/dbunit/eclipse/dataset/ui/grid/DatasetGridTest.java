@@ -520,6 +520,43 @@ class DatasetGridTest
     }
 
     @Test
+    void testTableChanged_whenTheColumnOrderChanges_keepsTheAnchorInItsColumn()
+    {
+        final FlatXmlDatasetDocument datasetDocument = create("<dataset><USERS ID=\"1\"/>"
+                + "<USERS ID=\"2\" NAME=\"Bob\"/><USERS ID=\"3\" CITY=\"Rome\"/></dataset>");
+        final DatasetGrid grid = new DatasetGrid(shell, new TestContext(datasetDocument), "USERS");
+        grid.tableChanged(datasetDocument.requireTable("USERS"));
+        processEvents();
+        grid.getSelectionLayer().setSelectedCell(2, 0);
+
+        datasetDocument.setCells("USERS", List.of(new CellChange(0, "CITY", "Oslo")));
+        grid.tableChanged(datasetDocument.requireTable("USERS"));
+
+        assertThat(selectedCells(grid)).as("CITY comes before NAME now, and its cell must stay selected.")
+                .containsExactly(List.of(1, 0));
+        final PositionCoordinate anchor = grid.getSelectionLayer().getSelectionAnchor();
+        assertThat(List.of(anchor.columnPosition, anchor.rowPosition))
+                .as("The anchor must follow its column to the new index.").isEqualTo(List.of(1, 0));
+    }
+
+    @Test
+    void testTableChanged_whenTheColumnOfTheAnchorIsRenamed_keepsTheAnchorAtItsIndex()
+    {
+        final FlatXmlDatasetDocument datasetDocument =
+                create("<dataset><USERS ID=\"1\" NAME=\"Alice\" CITY=\"Oslo\"/></dataset>");
+        final DatasetGrid grid = new DatasetGrid(shell, new TestContext(datasetDocument), "USERS");
+        grid.tableChanged(datasetDocument.requireTable("USERS"));
+        processEvents();
+        grid.getSelectionLayer().setSelectedCell(1, 0);
+
+        datasetDocument.renameColumn("USERS", "NAME", "FULL_NAME");
+        grid.tableChanged(datasetDocument.requireTable("USERS"));
+
+        assertThat(selectedCells(grid)).as("No column has the old name, so the index must decide.")
+                .containsExactly(List.of(1, 0));
+    }
+
+    @Test
     void testTableChanged_whenRowsAreInsertedAtAnEnlargedDisplay_keepsTheColumnWidths()
     {
         final FlatXmlDatasetDocument datasetDocument =

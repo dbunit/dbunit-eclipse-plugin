@@ -60,12 +60,13 @@ public final class DeleteRowsAction extends GridAction
     {
         final GridSelection selection = context.getSelection();
         final int[] rowIndexes = selection.rowIndexes().stream().mapToInt(Integer::intValue).toArray();
-        final int columnIndex = Math.max(selection.anchorColumnIndex(), 0);
         final int rowIndex = selection.firstRowIndex();
         final boolean applied = context.executeMultiCellEdit(Messages.Action_deleteRows,
                 () -> context.getDatasetDocument().deleteRows(selection.tableKey(), rowIndexes));
         if (applied)
         {
+            // Read the column after the edit, which can change the order of the columns.
+            final int columnIndex = Math.max(context.getSelection().anchorColumnIndex(), 0);
             context.selectRegion(columnIndex, rowIndex, 1, 1);
         }
     }

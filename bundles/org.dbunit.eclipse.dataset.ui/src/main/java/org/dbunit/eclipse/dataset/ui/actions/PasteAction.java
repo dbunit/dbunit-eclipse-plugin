@@ -31,6 +31,7 @@ import org.dbunit.eclipse.dataset.ui.grid.DatasetGridContext;
 import org.dbunit.eclipse.dataset.ui.grid.GridSelection;
 import org.eclipse.osgi.util.NLS;
 import org.eclipse.swt.graphics.Point;
+import org.eclipse.swt.graphics.Rectangle;
 import org.eclipse.swt.widgets.Text;
 
 /**
@@ -103,6 +104,7 @@ public final class PasteAction extends GridAction
         final PastePlan plan = PastePlan.of(table, anchorRowIndex, anchorColumnIndex, parsedRows);
         if (plan.pastedRowCount() > 0)
         {
+            final ColumnOrder oldOrder = ColumnOrder.of(table);
             final boolean edited = context.executeMultiCellEdit(Messages.Action_paste,
                     () -> context.getDatasetDocument().setCellsAndAppendRows(selection.tableKey(),
                             plan.changes(), plan.appendedRows()));
@@ -110,10 +112,23 @@ public final class PasteAction extends GridAction
             {
                 return;
             }
-            context.selectRegion(anchorColumnIndex, anchorRowIndex, plan.pastedColumnCount(),
-                    plan.pastedRowCount());
+            final int writtenColumnCount = plan.pastedColumnCount() - plan.ignoredColumnCount();
+            final Rectangle pastedBlock = new Rectangle(anchorColumnIndex, anchorRowIndex,
+                    writtenColumnCount, plan.pastedRowCount());
+            selectPastedCells(context, selection.tableKey(), oldOrder, pastedBlock);
         }
         reportLeftOut(context, plan);
+    }
+
+    /**
+     * Selects exactly the pasted cells. The values of the block can change the order of the columns, which
+     * can put other columns between the pasted ones.
+     */
+    private static void selectPastedCells(final DatasetGridContext context, final String tableKey,
+            final ColumnOrder oldOrder, final Rectangle pastedBlock)
+    {
+        final ColumnOrder newOrder = ColumnOrder.of(context.getDatasetDocument().requireTable(tableKey));
+        context.selectRegions(oldOrder.regionsIn(newOrder, List.of(pastedBlock)));
     }
 
     private static void reportLeftOut(final DatasetGridContext context, final PastePlan plan)

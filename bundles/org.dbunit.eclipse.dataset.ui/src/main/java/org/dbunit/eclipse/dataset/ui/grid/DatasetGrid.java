@@ -587,10 +587,11 @@ public final class DatasetGrid
 
         // Copy the anchor: the refresh clears the selection, which resets the layer's anchor object.
         final PositionCoordinate oldAnchor = new PositionCoordinate(selectionLayer.getSelectionAnchor());
+        final int newAnchorColumn = newColumnIndexOf(oldAnchor.columnPosition, newTable);
         currentTable = newTable;
         natTable.refresh(true);
         columnWidths.applyTo(newTable, bodyDataLayer, natTable);
-        reselect(oldAnchor, newTable);
+        reselect(newAnchorColumn, oldAnchor.rowPosition, newTable);
     }
 
     /**
@@ -609,16 +610,34 @@ public final class DatasetGrid
         }
     }
 
-    private void reselect(final PositionCoordinate oldAnchor, final DatasetTable newTable)
+    /**
+     * Returns the index that a column of the current table has in the new table, whose columns can be in
+     * another order: a value in a row can move its column to the left, for example. A column that is gone,
+     * such as one that the user renamed, keeps its index.
+     */
+    private int newColumnIndexOf(final int columnIndex, final DatasetTable newTable)
+    {
+        if (currentTable == null || columnIndex < 0 || columnIndex >= currentTable.getColumns().size())
+        {
+            return columnIndex;
+        }
+        final String columnKey = currentTable.getColumns().get(columnIndex).key();
+        final List<String> newColumnKeys =
+                newTable.getColumns().stream().map(DatasetColumn::key).toList();
+        final int newColumnIndex = newColumnKeys.indexOf(columnKey);
+        return newColumnIndex < 0 ? columnIndex : newColumnIndex;
+    }
+
+    private void reselect(final int anchorColumnIndex, final int anchorRowIndex, final DatasetTable newTable)
     {
         final int rowCount = newTable.getRows().size();
         final int columnCount = newTable.getColumns().size();
-        if (rowCount == 0 || columnCount == 0 || oldAnchor.columnPosition < 0 || oldAnchor.rowPosition < 0)
+        if (rowCount == 0 || columnCount == 0 || anchorColumnIndex < 0 || anchorRowIndex < 0)
         {
             return;
         }
-        final int column = Math.min(oldAnchor.columnPosition, columnCount - 1);
-        final int row = Math.min(oldAnchor.rowPosition, rowCount - 1);
+        final int column = Math.min(anchorColumnIndex, columnCount - 1);
+        final int row = Math.min(anchorRowIndex, rowCount - 1);
         selectionLayer.setSelectedCell(column, row);
         selectionLayer.moveSelectionAnchor(column, row);
     }
