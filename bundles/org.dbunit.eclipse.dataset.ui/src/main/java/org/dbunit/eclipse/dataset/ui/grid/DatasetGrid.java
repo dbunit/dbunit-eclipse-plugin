@@ -141,6 +141,7 @@ public final class DatasetGrid
         natTable.addConfiguration(new GridEditConfiguration(context, dialogEditor, bodyDisplayConverter));
         natTable.addConfiguration(new SpreadsheetEditBindings(selectionLayer));
         natTable.addConfiguration(new ColumnMoveBindings(new ColumnMoveDragMode(this)));
+        natTable.addConfiguration(new RowMoveBindings(this));
         natTable.addConfiguration(new GridStyleConfiguration());
         natTable.configure();
         darkTheme = context.isDarkTheme();
@@ -440,6 +441,39 @@ public final class DatasetGrid
     {
         selectColumns(firstColumnIndex, columnCount);
         natTable.doCommand(new ShowColumnInViewportCommand(firstColumnIndex));
+    }
+
+    /**
+     * Selects a block of whole rows without scrolling, and puts the selection anchor in the block's first
+     * row at the first visible column, so that the next move with the keyboard starts from what the user
+     * sees. It does nothing in a table without rows or columns.
+     *
+     * @param firstRowIndex The index of the block's first row.
+     * @param rowCount The number of rows in the block.
+     */
+    void selectRows(final int firstRowIndex, final int rowCount)
+    {
+        final int columnCount = bodyDataProvider.getColumnCount();
+        if (columnCount == 0 || bodyDataProvider.getRowCount() == 0)
+        {
+            return;
+        }
+        // The row header is the grid's column 0.
+        final int firstVisibleColumn = LayerUtil.convertColumnPosition(natTable, 1, selectionLayer);
+        selectionLayer.doCommand(new SelectRegionCommand(selectionLayer, 0, firstRowIndex, columnCount,
+                rowCount, false, false));
+        selectionLayer.moveSelectionAnchor(Math.max(0, firstVisibleColumn), firstRowIndex);
+    }
+
+    /**
+     * Returns the index of the row at a position of the grid's body or row header.
+     *
+     * @param y The y coordinate, relative to the grid.
+     * @return The index of the row, or -1 when there is no row.
+     */
+    int rowIndexAt(final int y)
+    {
+        return LayerUtil.convertRowPosition(natTable, natTable.getRowPositionByY(y), selectionLayer);
     }
 
     private static int clamp(final int index, final int count)

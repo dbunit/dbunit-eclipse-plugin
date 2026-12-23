@@ -155,6 +155,21 @@ public record GridSelection(String tableKey, int rowCount, int columnCount, int 
     }
 
     /**
+     * Returns whether the selection is one block of adjacent rows, each selected in full, that includes a
+     * row and leaves another row of the table to move past, which is what a drag of that row's number moves.
+     *
+     * @param rowIndex The index of the row.
+     * @return True when whole rows are selected, but not all of the table, they have no gaps, and the row is
+     *         one of them.
+     * @since 1.1.0
+     */
+    public boolean isMovableRowBlockIncluding(final int rowIndex)
+    {
+        return wholeRowsSelected && rowIndexes.size() < rowCount && isContiguousRowSelection()
+                && rowIndexes.contains(rowIndex);
+    }
+
+    /**
      * Returns whether the selected columns form one contiguous block, with no gaps.
      *
      * @return True when at least one column is selected and the selected column indexes have no gaps.
