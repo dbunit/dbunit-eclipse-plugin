@@ -459,6 +459,11 @@ public final class Messages extends NLS
     public static String DatasetGrid_editCancelledTableChanged;
 
     /**
+     * The error for an edit that did not run, because the check of the file before it replaced the text.
+     */
+    public static String PageServices_textReplaced;
+
+    /**
      * The error for a drop of dragged columns after the dataset changed during the drag, so nothing moved.
      */
     public static String ColumnMoveDragMode_datasetChanged;

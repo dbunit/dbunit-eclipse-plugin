@@ -24,6 +24,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 import org.dbunit.eclipse.dataset.core.edit.DatasetEditException;
+import org.dbunit.eclipse.dataset.ui.Messages;
 import org.eclipse.jface.action.IStatusLineManager;
 import org.eclipse.jface.dialogs.MessageDialog;
 import org.eclipse.swt.dnd.Clipboard;
@@ -48,6 +49,8 @@ final class PageServices
 
     private final BooleanSupplier inputStateValid;
 
+    private final Supplier<String> documentText;
+
     private final Supplier<IStatusLineManager> statusLine;
 
     /**
@@ -56,15 +59,18 @@ final class PageServices
      * @param control The page's control, which provides the shell, the display, and the background color.
      * @param editable Tells whether the page can be edited at the moment.
      * @param inputStateValid Validates the editor input's state, which may ask the user to make a read-only
-     *                        file writable; true when the input can be edited.
+     *                        file writable, or to replace the document's text with a file that changed;
+     *                        true when the input can be edited.
+     * @param documentText Returns the current text of the editor's document.
      * @param statusLine Returns the editor's status line.
      */
     PageServices(final Control control, final BooleanSupplier editable, final BooleanSupplier inputStateValid,
-            final Supplier<IStatusLineManager> statusLine)
+            final Supplier<String> documentText, final Supplier<IStatusLineManager> statusLine)
     {
         this.control = control;
         this.editable = editable;
         this.inputStateValid = inputStateValid;
+        this.documentText = documentText;
         this.statusLine = statusLine;
     }
 
@@ -92,7 +98,7 @@ final class PageServices
      */
     boolean executeWithValidInput(final Runnable edit)
     {
-        if (!inputStateValid.getAsBoolean())
+        if (!isInputReady())
         {
             return false;
         }
@@ -111,7 +117,7 @@ final class PageServices
 
     boolean executeMultiCellEdit(final String title, final Runnable edit)
     {
-        if (!editable.getAsBoolean() || !inputStateValid.getAsBoolean())
+        if (!editable.getAsBoolean() || !isInputReady())
         {
             return false;
         }
@@ -126,6 +132,30 @@ final class PageServices
         }
         statusLine.get().setErrorMessage(null);
         return true;
+    }
+
+    /**
+     * Validates the state of the editor input before an edit. The validation can replace the document's text
+     * with that of a changed file. An edit was planned for the old text, whose rows and columns may be at
+     * other places in the new one, so it must not run then, and the status line tells the user.
+     *
+     * @return True when the input can be edited and the document still has the text that it had before.
+     */
+    private boolean isInputReady()
+    {
+        final String textBefore = documentText.get();
+        if (!inputStateValid.getAsBoolean())
+        {
+            return false;
+        }
+        // Compare the text and not a modification stamp or the model: when the user keeps the text, Eclipse
+        // marks the editor as changed with an empty change of the document.
+        final boolean sameText = documentText.get().equals(textBefore);
+        if (!sameText)
+        {
+            setStatusErrorMessage(Messages.PageServices_textReplaced);
+        }
+        return sameText;
     }
 
     Shell getShell()

@@ -226,18 +226,13 @@ final class ColumnMoveDragMode extends ColumnReorderDragMode
         }
         else if (isMove(target))
         {
-            final DraggedColumns columns = draggedColumns;
-            if (context().executeEdit(() -> moveColumns(columns, target)))
-            {
-                grid.selectColumns(columns.newFirstColumnIndex(target), columns.columnCount());
-            }
+            moveColumns(draggedColumns, target);
         }
     }
 
     /**
      * Moves the columns, unless the dataset changed after the drag started, as the indexes of the drag may
-     * be those of other columns by then. The edit checks this itself, because the validation of the
-     * editor's input, which comes before it, can reload the file.
+     * be those of other columns by then.
      */
     private void moveColumns(final DraggedColumns columns, final int target)
     {
@@ -245,9 +240,15 @@ final class ColumnMoveDragMode extends ColumnReorderDragMode
         document.refresh();
         if (!document.getModel().equals(columns.model()))
         {
-            throw new DatasetEditException(Messages.ColumnMoveDragMode_datasetChanged);
+            context().setStatusErrorMessage(Messages.ColumnMoveDragMode_datasetChanged);
+            return;
         }
-        document.moveColumns(tableKey(), columns.firstColumnIndex(), columns.columnCount(), target);
+        final boolean moved = context().executeEdit(() -> document.moveColumns(tableKey(),
+                columns.firstColumnIndex(), columns.columnCount(), target));
+        if (moved)
+        {
+            grid.selectColumns(columns.newFirstColumnIndex(target), columns.columnCount());
+        }
     }
 
     @Override

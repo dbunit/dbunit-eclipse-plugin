@@ -149,7 +149,7 @@ final class TablesPage implements DatasetGridContext
         control.setLayout(controlLayout);
 
         services = new PageServices(control, () -> editable,
-                () -> editor.getSourceEditor().validateEditorInputState(),
+                () -> editor.getSourceEditor().validateEditorInputState(), () -> sourceDocument().get(),
                 () -> editor.getEditorSite().getActionBars().getStatusLineManager());
         errorBanner = new ErrorBanner(control, editor);
 
