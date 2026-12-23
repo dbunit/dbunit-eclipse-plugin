@@ -159,8 +159,9 @@ final class RowInsertEdits
     }
 
     /**
-     * Returns the edits that insert the texts of new rows before the row at rowIndex, after the last row
-     * when rowIndex is the row count, or into the table's empty element or the root when it has no rows.
+     * Returns the edits that insert the texts of new rows before the row at rowIndex, after the last row and
+     * the comments that follow it on its line when rowIndex is the row count, or into the table's empty
+     * element or the root when it has no rows.
      */
     private List<TextEdit> insertEdits(final String tableKey, final List<FlatXmlElement> rowElements,
             final int rowIndex, final List<String> rowTexts)
@@ -187,7 +188,8 @@ final class RowInsertEdits
             {
                 insertText.append(delimiter).append(indent).append(rowText);
             }
-            edits = List.of(new InsertEdit(last.endOffset(), insertText.toString()));
+            final int insertOffset = layout.endIncludingTrailingComments(last);
+            edits = List.of(new InsertEdit(insertOffset, insertText.toString()));
         }
         else if (!index.getMarkerElements(tableKey).isEmpty())
         {

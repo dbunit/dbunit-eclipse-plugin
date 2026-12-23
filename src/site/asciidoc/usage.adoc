@@ -194,6 +194,8 @@ You can change the keys in *Preferences > General > Keys*, where the commands ar
 Rows::
 The row commands act on every row that has a selected cell.
 *Duplicate Rows* inserts copies of the rows after the last of them.
+A comment that follows a row at the end of its line stays behind that row when you duplicate it or insert a row
+after it, and a copy does not get the comment.
 *Move Rows Up* and *Move Rows Down* move one block of adjacent rows past its neighbor.
 To move rows any distance, drag a row number and drop it between two rows; a line shows where the rows will go.
 To move several adjacent rows, select them by their row numbers first, then drag any one of the numbers.

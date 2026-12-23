@@ -127,6 +127,21 @@ final class FlatXmlTextLayout
     }
 
     /**
+     * Returns where new lines that go after an element start: behind the comments that follow the element on
+     * its line, which belong to it. A comment that something else follows on the line, such as another
+     * element, may belong to that instead, so then the new lines go right after the element.
+     *
+     * @param element The element.
+     * @return The end of the last comment when only whitespace and comments follow the element on its line;
+     *         otherwise the end of the element.
+     */
+    int endIncludingTrailingComments(final FlatXmlElement element)
+    {
+        final int commentsEnd = endOfCommentsAfter(element.endOffset());
+        return lineEndWhenOnlyWhitespaceFollows(commentsEnd) < 0 ? element.endOffset() : commentsEnd;
+    }
+
+    /**
      * Returns whether only whitespace precedes a position on its line.
      */
     boolean isAtStartOfItsLine(final int offset)

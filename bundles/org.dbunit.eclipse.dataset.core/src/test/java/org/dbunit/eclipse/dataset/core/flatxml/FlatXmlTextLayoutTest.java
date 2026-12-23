@@ -299,6 +299,33 @@ class FlatXmlTextLayoutTest
                 .as("The text ends without another line.").isEqualTo(-1);
     }
 
+    @Test
+    void testEndIncludingTrailingComments_whenOnlyCommentsFollow_returnsTheEndOfTheLastOne()
+    {
+        assertThat(textAfterTheTrailingComments("<dataset>\n  <T/> <!-- a --><!-- b --> \n</dataset>"))
+                .as("Both comments belong to the element, and the whitespace after them does not.")
+                .isEqualTo(" \n</dataset>");
+        assertThat(textAfterTheTrailingComments("<dataset>\n  <T/> <!-- a\n b -->\n</dataset>"))
+                .as("A comment that starts on the line of the element belongs to it as a whole.")
+                .isEqualTo("\n</dataset>");
+    }
+
+    @Test
+    void testEndIncludingTrailingComments_whenNoCommentOrMoreThanCommentsFollow_returnsTheEndOfTheElement()
+    {
+        assertThat(textAfterTheTrailingComments("<dataset>\n  <T/> \n  <!-- a -->\n</dataset>"))
+                .as("A comment on the next line does not belong to the element.")
+                .isEqualTo(" \n  <!-- a -->\n</dataset>");
+        assertThat(textAfterTheTrailingComments("<dataset><T/><!-- a --><T/></dataset>"))
+                .as("The comment may belong to the element after it.").isEqualTo("<!-- a --><T/></dataset>");
+    }
+
+    private static String textAfterTheTrailingComments(final String text)
+    {
+        final FlatXmlTextLayout layout = new FlatXmlTextLayout(text, "\n");
+        return text.substring(layout.endIncludingTrailingComments(onlyElement(text)));
+    }
+
     /**
      * Returns the text from the start of the line after the first element, or null when there is no such
      * start.

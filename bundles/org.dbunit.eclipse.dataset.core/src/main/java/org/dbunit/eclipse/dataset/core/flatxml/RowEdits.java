@@ -59,7 +59,8 @@ final class RowEdits
     }
 
     /**
-     * Plans the copies of rows: one insert of a copy of each row, in row order, after the last of the rows.
+     * Plans the copies of rows: one insert of a copy of each row, in row order, after the last of the rows
+     * and the comments that follow it on its line.
      *
      * @param tableKey The key of the table.
      * @param table The table.
@@ -85,7 +86,8 @@ final class RowEdits
                 insertText.append(delimiter).append(indent).append(text, element.offset(),
                         element.endOffset());
             }
-            edits.add(new InsertEdit(lastSelected.endOffset(), insertText.toString()));
+            final int insertOffset = layout.endIncludingTrailingComments(lastSelected);
+            edits.add(new InsertEdit(insertOffset, insertText.toString()));
         }
         return edits;
     }
