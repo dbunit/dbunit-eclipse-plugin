@@ -158,6 +158,16 @@ abstract class GridActionFixture
         Rectangle selectedRegion;
 
         /**
+         * The regions that are selected when an action runs.
+         */
+        List<Rectangle> selectedRegions = List.of();
+
+        /**
+         * The regions that an action selected, or null.
+         */
+        List<Rectangle> newlySelectedRegions;
+
+        /**
          * The first index and the number of the whole columns that an action selected, or null.
          */
         Point selectedColumns;
@@ -252,6 +262,18 @@ abstract class GridActionFixture
                 final int rowCount)
         {
             selectedRegion = new Rectangle(firstColumnIndex, firstRowIndex, columnCount, rowCount);
+        }
+
+        @Override
+        public List<Rectangle> getSelectedRegions()
+        {
+            return selectedRegions;
+        }
+
+        @Override
+        public void selectRegions(final List<Rectangle> regions)
+        {
+            newlySelectedRegions = regions;
         }
 
         @Override

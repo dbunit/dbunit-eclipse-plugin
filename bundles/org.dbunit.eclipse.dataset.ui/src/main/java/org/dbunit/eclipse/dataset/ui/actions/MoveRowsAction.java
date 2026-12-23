@@ -20,8 +20,12 @@
  */
 package org.dbunit.eclipse.dataset.ui.actions;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.dbunit.eclipse.dataset.ui.grid.DatasetGridContext;
 import org.dbunit.eclipse.dataset.ui.grid.GridSelection;
+import org.eclipse.swt.graphics.Rectangle;
 
 /**
  * Moves a contiguous block of selected rows by one position and keeps it selected.
@@ -60,31 +64,34 @@ abstract class MoveRowsAction extends GridAction
     {
         final GridSelection selection = context.getSelection();
         final int rowCount = selection.rowIndexes().size();
-        final int newFirstRowIndex = selection.firstRowIndex() + delta;
+        final List<Rectangle> selectedRegions = context.getSelectedRegions();
         final boolean applied = context.executeEdit(() -> context.getDatasetDocument()
                 .moveRows(selection.tableKey(), selection.firstRowIndex(), rowCount, delta));
         if (applied)
         {
-            selectMovedRows(context, selection, newFirstRowIndex);
+            selectMovedRows(context, selection, selectedRegions);
         }
     }
 
     /**
-     * Selects what was selected before the move, in the new place. Selecting a region scrolls the grid
-     * sideways to the region's first column, which whole rows do not need.
+     * Selects exactly the cells that were selected before the move, in their new place. Selecting regions
+     * scrolls the grid sideways to the first of them, which whole rows do not need.
      */
-    private static void selectMovedRows(final DatasetGridContext context, final GridSelection selection,
-            final int newFirstRowIndex)
+    private void selectMovedRows(final DatasetGridContext context, final GridSelection selection,
+            final List<Rectangle> selectedRegions)
     {
-        final int rowCount = selection.rowIndexes().size();
         if (selection.wholeRowsSelected())
         {
-            context.selectRows(newFirstRowIndex, rowCount);
+            context.selectRows(selection.firstRowIndex() + delta, selection.rowIndexes().size());
         }
         else
         {
-            context.selectRegion(selection.firstColumnIndex(), newFirstRowIndex, selection.columnSpan(),
-                    rowCount);
+            final List<Rectangle> movedRegions = new ArrayList<>();
+            for (final Rectangle region : selectedRegions)
+            {
+                movedRegions.add(new Rectangle(region.x, region.y + delta, region.width, region.height));
+            }
+            context.selectRegions(movedRegions);
         }
     }
 }

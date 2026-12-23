@@ -25,6 +25,7 @@ import java.util.List;
 import org.dbunit.eclipse.dataset.core.edit.DatasetDocument;
 import org.eclipse.jface.action.IMenuManager;
 import org.eclipse.swt.graphics.Point;
+import org.eclipse.swt.graphics.Rectangle;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Text;
 
@@ -116,6 +117,27 @@ public interface DatasetGridContext
      * @param rowCount The number of rows to select.
      */
     void selectRegion(int firstColumnIndex, int firstRowIndex, int columnCount, int rowCount);
+
+    /**
+     * Returns the blocks of cells that the active grid has selected, which together hold every selected cell
+     * and no other. Their number does not grow with their size, unlike that of the cells.
+     *
+     * @return The blocks, each with its first column, first row, number of columns, and number of rows;
+     *         empty when nothing is selected or there is no active grid.
+     * @since 1.1.0
+     */
+    List<Rectangle> getSelectedRegions();
+
+    /**
+     * Selects exactly the cells of some blocks of the active grid, clamped to its table, moves the selection
+     * anchor to the first cell of the topmost block, and scrolls that cell into view. An operation calls it
+     * after its edit, which has then already refreshed the grid.
+     *
+     * @param regions The blocks, each with its first column, first row, number of columns, and number of
+     *                rows; without one, the selection stays as it is.
+     * @since 1.1.0
+     */
+    void selectRegions(List<Rectangle> regions);
 
     /**
      * Selects a block of whole columns of the active grid, and scrolls the block's first column into view

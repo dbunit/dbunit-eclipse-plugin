@@ -25,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.dbunit.eclipse.dataset.core.dtd.DtdSource;
 import org.dbunit.eclipse.dataset.core.edit.CellChange;
@@ -53,6 +54,7 @@ import org.eclipse.nebula.widgets.nattable.resize.command.ColumnResizeCommand;
 import org.eclipse.nebula.widgets.nattable.selection.SelectionLayer;
 import org.eclipse.nebula.widgets.nattable.selection.SelectionLayer.MoveDirectionEnum;
 import org.eclipse.nebula.widgets.nattable.selection.command.SelectCellCommand;
+import org.eclipse.nebula.widgets.nattable.selection.command.SelectRowsCommand;
 import org.eclipse.nebula.widgets.nattable.style.CellStyleAttributes;
 import org.eclipse.nebula.widgets.nattable.style.DisplayMode;
 import org.eclipse.nebula.widgets.nattable.style.IStyle;
@@ -596,6 +598,61 @@ class DatasetGridTest
     }
 
     @Test
+    void testSelectRegions_withRegionsThatAreApartOrReachBeyondTheTable_selectsExactlyTheirCells()
+    {
+        final DatasetGrid grid = gridWithThreeRowsOfThreeColumns();
+        final AtomicInteger selectionChanges = new AtomicInteger();
+        grid.selectCell(1, 1);
+        grid.addSelectionListener(selectionChanges::incrementAndGet);
+
+        grid.selectRegions(List.of(new Rectangle(0, 2, 1, 9), new Rectangle(2, 0, 9, 2),
+                new Rectangle(2, 1, 1, 1), new Rectangle(7, 7, 1, 1)));
+
+        assertThat(selectedCells(grid))
+                .as("The cells in the table must be selected, also where two regions overlap, and no other.")
+                .containsExactlyInAnyOrder(List.of(2, 0), List.of(2, 1), List.of(0, 2));
+        final PositionCoordinate anchor = grid.getSelectionLayer().getSelectionAnchor();
+        assertThat(List.of(anchor.columnPosition, anchor.rowPosition))
+                .as("The first cell of the topmost region must become the selection anchor.")
+                .isEqualTo(List.of(2, 0));
+        assertThat(selectionChanges).as("The commands must hear of the new selection once.").hasValue(1);
+    }
+
+    @Test
+    void testSelectRegions_whenNoRegionHoldsACellOfTheTable_keepsTheSelection()
+    {
+        final DatasetGrid grid = gridWithThreeRowsOfThreeColumns();
+        grid.selectCell(1, 1);
+
+        grid.selectRegions(List.of(new Rectangle(7, 7, 1, 1)));
+
+        assertThat(selectedCells(grid)).as("Without a cell to select, the selection must stay.")
+                .containsExactly(List.of(1, 1));
+    }
+
+    @Test
+    void testGetSelectedRegions_ofAWholeRowAndACell_returnsBothClampedToTheTable()
+    {
+        final DatasetGrid grid = gridWithThreeRowsOfThreeColumns();
+        final SelectionLayer selectionLayer = grid.getSelectionLayer();
+        selectionLayer.doCommand(new SelectRowsCommand(selectionLayer, 0, 0, false, false));
+        selectionLayer.doCommand(new SelectCellCommand(selectionLayer, 1, 2, false, true));
+
+        assertThat(grid.getSelectedRegions()).as("The row ends at the last column of the table.")
+                .containsExactlyInAnyOrder(new Rectangle(0, 0, 3, 1), new Rectangle(1, 2, 1, 1));
+    }
+
+    private DatasetGrid gridWithThreeRowsOfThreeColumns()
+    {
+        final FlatXmlDatasetDocument datasetDocument =
+                create("<dataset>" + "<USERS A=\"1\" B=\"2\" C=\"3\"/>".repeat(3) + "</dataset>");
+        final DatasetGrid grid = new DatasetGrid(shell, new TestContext(datasetDocument), "USERS");
+        grid.tableChanged(datasetDocument.getModel().findTable("USERS").orElseThrow());
+        processEvents();
+        return grid;
+    }
+
+    @Test
     void testSelectAndShowColumns_ofAColumnOutOfSight_scrollsSidewaysOnly()
     {
         final StringBuilder row = new StringBuilder("<USERS");
@@ -837,6 +894,17 @@ class DatasetGridTest
         @Override
         public void selectRegion(final int firstColumnIndex, final int firstRowIndex, final int columnCount,
                 final int rowCount)
+        {
+        }
+
+        @Override
+        public List<Rectangle> getSelectedRegions()
+        {
+            return List.of();
+        }
+
+        @Override
+        public void selectRegions(final List<Rectangle> regions)
         {
         }
 

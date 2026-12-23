@@ -40,6 +40,7 @@ import org.eclipse.swt.SWT;
 import org.eclipse.swt.custom.CTabFolder;
 import org.eclipse.swt.custom.CTabItem;
 import org.eclipse.swt.graphics.Point;
+import org.eclipse.swt.graphics.Rectangle;
 import org.eclipse.swt.layout.FillLayout;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Display;
@@ -151,6 +152,26 @@ class ActiveGridTest
 
         assertThat(activeGrid.getSelection()).as("Without a grid nothing is selected.")
                 .isEqualTo(GridSelection.NONE);
+    }
+
+    @Test
+    void testSelectRegions_whenATabIsSelected_selectsTheRegionsOfItsGrid()
+    {
+        show(USERS);
+        final List<Rectangle> regions = List.of(new Rectangle(1, 0, 1, 1), new Rectangle(0, 1, 1, 1));
+
+        activeGrid.selectRegions(regions);
+
+        assertThat(activeGrid.getSelectedRegions()).as("Exactly the two cells must be selected.")
+                .containsExactlyInAnyOrderElementsOf(regions);
+    }
+
+    @Test
+    void testSelectRegions_whenNoTabExists_doesNothing()
+    {
+        activeGrid.selectRegions(List.of(new Rectangle(0, 0, 1, 1)));
+
+        assertThat(activeGrid.getSelectedRegions()).as("Without a grid nothing is selected.").isEmpty();
     }
 
     @Test

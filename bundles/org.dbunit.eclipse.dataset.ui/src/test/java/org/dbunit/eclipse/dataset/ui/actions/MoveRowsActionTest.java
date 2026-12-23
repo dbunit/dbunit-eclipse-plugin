@@ -51,7 +51,8 @@ class MoveRowsActionTest extends GridActionFixture
         assertThat(datasetDocument.getModel().findTable("USERS").orElseThrow().getRows().get(0).getValue(1))
                 .as("Alice must stay the first row, because Bob lacks the email that she has.")
                 .isEqualTo("Alice");
-        assertThat(context.selectedRegion).as("A move that was refused must not move the selection.").isNull();
+        assertThat(context.newlySelectedRegions).as("A move that was refused must not move the selection.")
+                .isNull();
     }
 
     @Test
@@ -62,6 +63,7 @@ class MoveRowsActionTest extends GridActionFixture
         final TestContext context = new TestContext(datasetDocument, "USERS");
         context.rowIndexes = List.of(1, 2);
         context.columnIndexes = List.of(0);
+        context.selectedRegions = List.of(new Rectangle(0, 1, 1, 2));
         final MoveRowsUpAction action = new MoveRowsUpAction(context);
 
         action.run();
@@ -72,8 +74,8 @@ class MoveRowsActionTest extends GridActionFixture
         assertThat(table.getRows().get(1).getValue(0)).isEqualTo("3");
         assertThat(table.getRows().get(2).getValue(0))
                 .as("The row the block moved past must follow it.").isEqualTo("1");
-        assertThat(context.selectedRegion).as("Move Rows Up must keep the moved block selected.")
-                .isEqualTo(new Rectangle(0, 0, 1, 2));
+        assertThat(context.newlySelectedRegions).as("Move Rows Up must keep the moved block selected.")
+                .containsExactly(new Rectangle(0, 0, 1, 2));
     }
 
     @Test
@@ -84,6 +86,7 @@ class MoveRowsActionTest extends GridActionFixture
         final TestContext context = new TestContext(datasetDocument, "USERS");
         context.rowIndexes = List.of(0, 1);
         context.columnIndexes = List.of(0);
+        context.selectedRegions = List.of(new Rectangle(0, 0, 1, 2));
         final MoveRowsDownAction action = new MoveRowsDownAction(context);
 
         action.run();
@@ -94,8 +97,8 @@ class MoveRowsActionTest extends GridActionFixture
         assertThat(table.getRows().get(1).getValue(0)).as("Moving the block down must place it after.")
                 .isEqualTo("1");
         assertThat(table.getRows().get(2).getValue(0)).isEqualTo("2");
-        assertThat(context.selectedRegion).as("Move Rows Down must keep the moved block selected.")
-                .isEqualTo(new Rectangle(0, 1, 1, 2));
+        assertThat(context.newlySelectedRegions).as("Move Rows Down must keep the moved block selected.")
+                .containsExactly(new Rectangle(0, 1, 1, 2));
     }
 
     @Test
@@ -107,8 +110,8 @@ class MoveRowsActionTest extends GridActionFixture
 
         assertThat(context.selectedRows).as("The two rows must stay selected, one row further down.")
                 .isEqualTo(new Point(1, 2));
-        assertThat(context.selectedRegion).as("Selecting a region scrolls the grid to its first column.")
-                .isNull();
+        assertThat(context.newlySelectedRegions)
+                .as("Selecting regions scrolls the grid to the first column of the topmost one.").isNull();
     }
 
     @Test
@@ -120,8 +123,8 @@ class MoveRowsActionTest extends GridActionFixture
 
         assertThat(context.selectedRows).as("The two rows must stay selected, one row further up.")
                 .isEqualTo(new Point(0, 2));
-        assertThat(context.selectedRegion).as("Selecting a region scrolls the grid to its first column.")
-                .isNull();
+        assertThat(context.newlySelectedRegions)
+                .as("Selecting regions scrolls the grid to the first column of the topmost one.").isNull();
     }
 
     private TestContext contextWithWholeRowsSelected(final Integer... rowIndexes)
@@ -136,19 +139,20 @@ class MoveRowsActionTest extends GridActionFixture
     }
 
     @Test
-    void testMoveRowsDown_withSeveralColumnsOfARowSelected_keepsThoseColumnsSelected()
+    void testMoveRowsDown_withADifferentRegionSelectedInEachRow_keepsExactlyThoseRegionsSelected()
     {
         final FlatXmlDatasetDocument datasetDocument = create("<dataset><T A=\"1\" B=\"1\" C=\"1\"/>"
                 + "<T A=\"2\" B=\"2\" C=\"2\"/><T A=\"3\" B=\"3\" C=\"3\"/></dataset>");
         final TestContext context = new TestContext(datasetDocument, "T");
-        context.rowIndexes = List.of(0);
-        context.columnIndexes = List.of(1, 2);
+        context.rowIndexes = List.of(0, 1);
+        context.columnIndexes = List.of(0, 1, 2);
+        context.selectedRegions = List.of(new Rectangle(1, 0, 2, 1), new Rectangle(0, 1, 1, 1));
 
         new MoveRowsDownAction(context).run();
 
-        assertThat(context.selectedRegion)
-                .as("The columns that were selected must stay selected in the row that moved.")
-                .isEqualTo(new Rectangle(1, 1, 2, 1));
+        assertThat(context.newlySelectedRegions)
+                .as("Each region must go down with its row, and keep its columns.")
+                .containsExactly(new Rectangle(1, 1, 2, 1), new Rectangle(0, 2, 1, 1));
     }
 
     @Test

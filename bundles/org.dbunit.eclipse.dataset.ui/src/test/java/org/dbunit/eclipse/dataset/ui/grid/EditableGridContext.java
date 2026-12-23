@@ -26,6 +26,7 @@ import org.dbunit.eclipse.dataset.core.edit.DatasetDocument;
 import org.dbunit.eclipse.dataset.core.edit.DatasetEditException;
 import org.eclipse.jface.action.IMenuManager;
 import org.eclipse.swt.graphics.Point;
+import org.eclipse.swt.graphics.Rectangle;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Text;
 
@@ -125,6 +126,17 @@ final class EditableGridContext implements DatasetGridContext
     @Override
     public void selectRegion(final int firstColumnIndex, final int firstRowIndex, final int columnCount,
             final int rowCount)
+    {
+    }
+
+    @Override
+    public List<Rectangle> getSelectedRegions()
+    {
+        return List.of();
+    }
+
+    @Override
+    public void selectRegions(final List<Rectangle> regions)
     {
     }
 

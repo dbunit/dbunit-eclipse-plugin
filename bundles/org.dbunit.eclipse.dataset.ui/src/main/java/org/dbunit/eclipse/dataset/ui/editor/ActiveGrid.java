@@ -31,6 +31,7 @@ import org.eclipse.nebula.widgets.nattable.edit.editor.ICellEditor;
 import org.eclipse.swt.custom.CTabFolder;
 import org.eclipse.swt.custom.CTabItem;
 import org.eclipse.swt.graphics.Point;
+import org.eclipse.swt.graphics.Rectangle;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Text;
 
@@ -78,6 +79,21 @@ final class ActiveGrid
         if (grid != null)
         {
             grid.selectRegion(firstColumnIndex, firstRowIndex, columnCount, rowCount);
+        }
+    }
+
+    List<Rectangle> getSelectedRegions()
+    {
+        final DatasetGrid grid = activeGrid.get();
+        return grid != null ? grid.getSelectedRegions() : List.of();
+    }
+
+    void selectRegions(final List<Rectangle> regions)
+    {
+        final DatasetGrid grid = activeGrid.get();
+        if (grid != null)
+        {
+            grid.selectRegions(regions);
         }
     }
 
