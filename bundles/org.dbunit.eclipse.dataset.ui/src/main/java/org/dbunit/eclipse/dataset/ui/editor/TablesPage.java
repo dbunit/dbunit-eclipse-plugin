@@ -188,6 +188,8 @@ final class TablesPage implements DatasetGridContext
                 sourceEditor.getAction(ITextEditorActionConstants.REDO), this::hasActiveCellEditor,
                 this::getSelection);
         tabs = new TableTabs(tabFolder, this, resources, actions::updateGridActionsEnablement);
+        final TableTabDrag tabDrag = new TableTabDrag(tabFolder, tabs);
+        tabDrag.listen();
         activeGrid = new ActiveGrid(tabFolder, tabs::activeGrid);
 
         final IDocument document = sourceDocument();

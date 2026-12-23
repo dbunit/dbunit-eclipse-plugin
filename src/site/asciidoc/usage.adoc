@@ -42,6 +42,7 @@ Its Tables page then offers *Create Empty Dataset*, which writes the same conten
 == The Tables Page
 
 Each table of the dataset is a sheet tab, in the order in which the tables first appear in the file.
+Drag a tab to another place among the tabs to move its table there in the file (see <<rows-columns-tables>>).
 When the dataset has no tables, the page shows a message and an *Add Table...* button instead,
 which opens the same dialog as the toolbar's *Add Table*.
 
@@ -247,6 +248,17 @@ the table is renamed there too, in its `ELEMENT` and `ATTLIST` declarations and 
 `dataset` element, as part of the same undo step, so dbUnit still finds the table in the DTD.
 The editor does not change a DTD file, so when one declares the table,
 the rename dialog warns that the file needs the new name too.
+To change the order of the tables, drag a table's tab to its new place; a marker shows where the tab will go,
+and Escape cancels the drag.
+dbUnit inserts the tables in the order of the file and deletes them in the reverse order,
+so put a table that others refer to before them.
+Every element of the table moves, in its order, as one undo step:
+to just after the last element that comes before the table's new place,
+or to the start of the dataset when the table becomes the first one.
+A table whose elements were in several places of the file ends up in one place.
+Comments and other text between the elements stay where they are.
+A table that exists only in the DTD cannot move, since dbUnit always puts such tables after the tables of the file,
+and the editor does not reorder the DTD, which dbUnit does not require.
 *Delete Table* removes every element of the table, after asking for confirmation.
 Renaming or deleting a table that exists only in the DTD is rejected,
 since there is nothing in the file to change.
@@ -527,6 +539,7 @@ Click a row number or a column header to select the row or column.
 Drag a row number to move that row, or the selected rows, to where you drop it.
 Drag a column header's border to resize the column, or double-click it to fit the column to its values.
 Drag a column header itself to move the column, or the selected columns.
+Drag a table's tab to move the table.
 Right-click for the commands that apply to what you clicked.
 
 [[limitations]]
@@ -536,8 +549,7 @@ Right-click for the commands that apply to what you clicked.
 Eclipse takes a file whose first table element is `<table name="...">` with no other attribute for that format
 and does not open it in this editor by default; choose *Open With* to open it anyway.
 * The grid never sorts or filters rows, because their order matters to dbUnit.
-* The grid cannot reorder tables, or columns that a DTD declares; reorder the tables on the Source page,
-and the columns in the DTD.
+* The grid cannot reorder columns that a DTD declares; reorder them in the DTD.
 * The Tables page has no find or replace across cells; use the Source page's Find/Replace instead.
 * Problems appear in the editor only, not in the Problems view.
 * The editor does not connect to databases.
