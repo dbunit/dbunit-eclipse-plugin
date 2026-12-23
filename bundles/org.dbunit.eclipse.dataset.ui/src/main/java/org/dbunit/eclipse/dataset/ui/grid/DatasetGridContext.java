@@ -129,6 +129,16 @@ public interface DatasetGridContext
     void selectColumns(int firstColumnIndex, int columnCount);
 
     /**
+     * Selects a block of whole rows of the active grid, and scrolls the block's first row into view without
+     * scrolling the columns. An operation calls it after its edit, which has then already refreshed the grid.
+     *
+     * @param firstRowIndex The index of the block's first row.
+     * @param rowCount The number of rows to select.
+     * @since 1.1.0
+     */
+    void selectRows(int firstRowIndex, int rowCount);
+
+    /**
      * Returns the shell to parent dialogs on.
      *
      * @return The page's shell.

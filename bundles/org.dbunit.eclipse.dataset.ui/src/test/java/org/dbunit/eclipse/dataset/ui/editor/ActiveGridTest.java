@@ -154,6 +154,26 @@ class ActiveGridTest
     }
 
     @Test
+    void testSelectRows_whenATabIsSelected_selectsTheWholeRowsOfItsGrid()
+    {
+        show(USERS);
+
+        activeGrid.selectRows(1, 1);
+
+        assertThat(activeGrid.getSelection()).as("Both columns of the second row must be selected.")
+                .isEqualTo(new GridSelection("USERS", 2, 2, 0, 1, List.of(1), List.of(0, 1), true));
+    }
+
+    @Test
+    void testSelectRows_whenNoTabExists_doesNothing()
+    {
+        activeGrid.selectRows(0, 1);
+
+        assertThat(activeGrid.getSelection()).as("Without a grid nothing is selected.")
+                .isEqualTo(GridSelection.NONE);
+    }
+
+    @Test
     void testGetSelectedCellPositions_afterSelectingARegion_areTheColumnAndRowOfEachCell()
     {
         show(USERS);

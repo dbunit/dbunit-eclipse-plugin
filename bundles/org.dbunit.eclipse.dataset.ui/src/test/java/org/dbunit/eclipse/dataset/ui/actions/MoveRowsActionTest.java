@@ -26,6 +26,7 @@ import java.util.List;
 
 import org.dbunit.eclipse.dataset.core.flatxml.FlatXmlDatasetDocument;
 import org.dbunit.eclipse.dataset.core.model.DatasetTable;
+import org.eclipse.swt.graphics.Point;
 import org.eclipse.swt.graphics.Rectangle;
 import org.junit.jupiter.api.Test;
 
@@ -95,6 +96,43 @@ class MoveRowsActionTest extends GridActionFixture
         assertThat(table.getRows().get(2).getValue(0)).isEqualTo("2");
         assertThat(context.selectedRegion).as("Move Rows Down must keep the moved block selected.")
                 .isEqualTo(new Rectangle(0, 1, 1, 2));
+    }
+
+    @Test
+    void testMoveRowsDown_withWholeRowsSelected_selectsTheMovedRowsWithoutARegion()
+    {
+        final TestContext context = contextWithWholeRowsSelected(0, 1);
+
+        new MoveRowsDownAction(context).run();
+
+        assertThat(context.selectedRows).as("The two rows must stay selected, one row further down.")
+                .isEqualTo(new Point(1, 2));
+        assertThat(context.selectedRegion).as("Selecting a region scrolls the grid to its first column.")
+                .isNull();
+    }
+
+    @Test
+    void testMoveRowsUp_withWholeRowsSelected_selectsTheMovedRowsWithoutARegion()
+    {
+        final TestContext context = contextWithWholeRowsSelected(1, 2);
+
+        new MoveRowsUpAction(context).run();
+
+        assertThat(context.selectedRows).as("The two rows must stay selected, one row further up.")
+                .isEqualTo(new Point(0, 2));
+        assertThat(context.selectedRegion).as("Selecting a region scrolls the grid to its first column.")
+                .isNull();
+    }
+
+    private TestContext contextWithWholeRowsSelected(final Integer... rowIndexes)
+    {
+        final FlatXmlDatasetDocument datasetDocument =
+                create("<dataset><USERS ID=\"1\"/><USERS ID=\"2\"/><USERS ID=\"3\"/></dataset>");
+        final TestContext context = new TestContext(datasetDocument, "USERS");
+        context.rowIndexes = List.of(rowIndexes);
+        context.columnIndexes = List.of(0);
+        context.wholeRowsSelected = true;
+        return context;
     }
 
     @Test

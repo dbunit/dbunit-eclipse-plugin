@@ -90,6 +90,15 @@ final class ActiveGrid
         }
     }
 
+    void selectRows(final int firstRowIndex, final int rowCount)
+    {
+        final DatasetGrid grid = activeGrid.get();
+        if (grid != null)
+        {
+            grid.selectAndShowRows(firstRowIndex, rowCount);
+        }
+    }
+
     Text getActiveCellEditorText()
     {
         final CTabItem selected = tabFolder.getSelection();

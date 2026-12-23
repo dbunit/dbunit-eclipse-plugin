@@ -134,6 +134,11 @@ final class EditableGridContext implements DatasetGridContext
     }
 
     @Override
+    public void selectRows(final int firstRowIndex, final int rowCount)
+    {
+    }
+
+    @Override
     public Shell getShell()
     {
         return null;
