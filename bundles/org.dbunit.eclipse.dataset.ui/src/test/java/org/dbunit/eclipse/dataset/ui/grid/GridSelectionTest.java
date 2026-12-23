@@ -217,6 +217,32 @@ class GridSelectionTest
     }
 
     @Test
+    void testIsMovableRowBlockIncluding_ofABlockOfWholeRows_isTrueForEachOfItsRowsOnly()
+    {
+        final GridSelection selection =
+                new GridSelection("USERS", 6, 2, 0, 1, List.of(1, 2, 3), List.of(0, 1), true);
+
+        assertThat(List.of(1, 2, 3)).as("Rows 1 to 3 are the block.")
+                .allMatch(selection::isMovableRowBlockIncluding);
+        assertThat(List.of(-1, 0, 4)).as("No other row is in the block.")
+                .noneMatch(selection::isMovableRowBlockIncluding);
+    }
+
+    @Test
+    void testIsMovableRowBlockIncluding_ofASelectionThatIsNoMovableBlock_isFalse()
+    {
+        final List<Integer> bothColumns = List.of(0, 1);
+
+        assertThat(new GridSelection("USERS", 3, 2, 0, 0, List.of(0, 1, 2), bothColumns, true)
+                .isMovableRowBlockIncluding(1)).as("The whole table has nowhere to go.").isFalse();
+        assertThat(new GridSelection("USERS", 6, 2, 0, 1, List.of(1, 3), bothColumns, true)
+                .isMovableRowBlockIncluding(1)).as("Rows with a gap are not one block.").isFalse();
+        assertThat(new GridSelection("USERS", 6, 2, 0, 1, List.of(1, 2), List.of(0), false)
+                .isMovableRowBlockIncluding(1)).as("Some cells of rows are not the rows.").isFalse();
+        assertThat(GridSelection.NONE.isMovableRowBlockIncluding(0)).as("Nothing is selected.").isFalse();
+    }
+
+    @Test
     void testIsContiguousColumnSelection_ofColumnsWithAndWithoutAGap_isTrueOnlyWithoutOne()
     {
         final List<Integer> oneRow = List.of(0);
