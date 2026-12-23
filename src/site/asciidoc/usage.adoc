@@ -227,6 +227,7 @@ because both attributes would get the same name or the same value; remove one of
 +
 Drag a column header to move the column, or drag one of several adjacent selected columns to move them together.
 A line between two headers shows where they will go.
+When you drop them to the right of the last column, they go last.
 The move reorders the attributes of the rows, as one undo step.
 The editor keeps the order that dbUnit reads, so not every column can go everywhere.
 The columns that the DTD declares keep the order of the DTD, so change it there.
