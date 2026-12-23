@@ -2126,6 +2126,134 @@ class FlatXmlDatasetDocumentTest
         assertThat(document.get()).as("The document must be unchanged.").isEqualTo(original);
     }
 
+    private static List<String> columnNames(final FlatXmlDatasetDocument datasetDocument,
+            final String tableKey)
+    {
+        return datasetDocument.requireTable(tableKey).getColumns().stream().map(DatasetColumn::name).toList();
+    }
+
+    @Test
+    void testMoveColumns_whenMovingAColumn_changesTheModelOrderAsOneUndoStep() throws Exception
+    {
+        final IDocument document = new Document("<dataset>\n    <USERS ID=\"1\" NAME=\"Alice\"/>\n"
+                + "    <USERS ID=\"2\" NAME=\"Bob\"/>\n</dataset>\n");
+        final String original = document.get();
+        withUndoManager(document, undoManager ->
+        {
+            final FlatXmlDatasetDocument datasetDocument = create(document);
+            datasetDocument.refresh();
+
+            datasetDocument.moveColumns("USERS", 1, 1, 0);
+
+            assertThat(document.get()).as("Every row must have its attributes in the new order.")
+                    .isEqualTo("<dataset>\n    <USERS NAME=\"Alice\" ID=\"1\"/>\n"
+                            + "    <USERS NAME=\"Bob\" ID=\"2\"/>\n</dataset>\n");
+            assertThat(columnNames(datasetDocument, "USERS")).as("The model must have the new order.")
+                    .containsExactly("NAME", "ID");
+            undoManager.undo();
+            datasetDocument.refresh();
+            assertThat(document.get()).as("One undo must restore the text.").isEqualTo(original);
+            assertThat(columnNames(datasetDocument, "USERS")).as("One undo must restore the order.")
+                    .containsExactly("ID", "NAME");
+        });
+    }
+
+    @Test
+    void testMoveColumns_whenTheTargetLeavesTheBlockInPlace_changesNothing()
+    {
+        final IDocument document = new Document("<dataset><USERS A=\"1\" B=\"2\" C=\"3\"/></dataset>");
+        final String original = document.get();
+        final FlatXmlDatasetDocument datasetDocument = create(document);
+        datasetDocument.refresh();
+        final AtomicInteger notifications = new AtomicInteger();
+        datasetDocument.addModelListener(event -> notifications.incrementAndGet());
+
+        for (final int target : new int[] { 1, 2 })
+        {
+            datasetDocument.moveColumns("USERS", 1, 1, target);
+        }
+
+        assertThat(document.get()).as("The text must be unchanged.").isEqualTo(original);
+        assertThat(notifications.get()).as("No listener may hear of a move that moves nothing.").isZero();
+    }
+
+    @Test
+    void testMoveColumns_whenTheTargetIsRefused_throwsDatasetEditExceptionAndChangesNothing()
+    {
+        final IDocument document =
+                new Document("<dataset><USERS A=\"1\" B=\"2\"/><USERS A=\"3\" C=\"4\"/></dataset>");
+        final String original = document.get();
+        final FlatXmlDatasetDocument datasetDocument = create(document);
+        datasetDocument.refresh();
+
+        assertThatThrownBy(() -> datasetDocument.moveColumns("USERS", 2, 1, 0))
+                .as("C cannot go before a column that an earlier row is the first to have.")
+                .isInstanceOf(DatasetEditException.class)
+                .hasMessage(datasetDocument.columnMoveTargets("USERS", 2, 1).refusal());
+        assertThat(document.get()).as("The document must be unchanged.").isEqualTo(original);
+    }
+
+    @Test
+    void testMoveColumns_whenTheTargetIsOutOfRange_throwsDatasetEditException()
+    {
+        final IDocument document = new Document("<dataset><USERS A=\"1\" B=\"2\"/></dataset>");
+        final FlatXmlDatasetDocument datasetDocument = create(document);
+
+        for (final int target : new int[] { -1, 3 })
+        {
+            assertThatThrownBy(() -> datasetDocument.moveColumns("USERS", 0, 1, target))
+                    .as("The table has no place " + target + ".").isInstanceOf(DatasetEditException.class)
+                    .hasMessageContaining("out of range");
+        }
+    }
+
+    @Test
+    void testMoveColumns_ofPendingColumns_reordersThemWithoutChangingTheText() throws Exception
+    {
+        final IDocument document = new Document("<dataset><USERS ID=\"1\"/></dataset>");
+        final String original = document.get();
+        withUndoManager(document, undoManager ->
+        {
+            final FlatXmlDatasetDocument datasetDocument = create(document);
+            datasetDocument.refresh();
+            datasetDocument.addColumn("USERS", "P");
+            datasetDocument.addColumn("USERS", "Q");
+            datasetDocument.addColumn("USERS", "R");
+
+            datasetDocument.moveColumns("USERS", 3, 1, 1);
+
+            assertThat(document.get()).as("No row has the columns, so the text must stay.")
+                    .isEqualTo(original);
+            assertThat(columnNames(datasetDocument, "USERS")).as("R must come before the other pending ones.")
+                    .containsExactly("ID", "R", "P", "Q");
+            undoManager.undo();
+            assertThat(columnNames(datasetDocument, "USERS")).as("One undo must restore the order.")
+                    .containsExactly("ID", "P", "Q", "R");
+        });
+    }
+
+    @Test
+    void testMoveColumns_whenTheSourceHasErrors_throwsDatasetEditException()
+    {
+        final IDocument document = new Document("<dataset><USERS A=\"1\" B=\"2\"/>");
+        final FlatXmlDatasetDocument datasetDocument = create(document);
+
+        assertThatThrownBy(() -> datasetDocument.moveColumns("USERS", 0, 1, 2))
+                .as("A source with errors cannot be edited.").isInstanceOf(DatasetEditException.class)
+                .hasMessage("Cannot edit because the source has errors that block editing.");
+    }
+
+    @Test
+    void testColumnMoveTargets_whenTheTableDoesNotExist_throwsDatasetEditException()
+    {
+        final FlatXmlDatasetDocument datasetDocument =
+                create(new Document("<dataset><USERS A=\"1\"/></dataset>"));
+
+        assertThatThrownBy(() -> datasetDocument.columnMoveTargets("GONE", 0, 1))
+                .as("Only a table of the dataset has columns to move.")
+                .isInstanceOf(DatasetEditException.class).hasMessage("There is no table 'GONE'.");
+    }
+
     @Test
     void testSetCells_whenEveryChangeKeepsTheValueOfItsCell_changesNoTextAndAddsNoUndoStep() throws Exception
     {

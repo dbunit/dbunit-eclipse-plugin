@@ -67,7 +67,22 @@ record ParsedDataset(String text, DatasetModel model, FlatXmlIndex index, FlatXm
      */
     static ParsedDataset of(final String text, final FlatXmlOptions options, final String lineDelimiter)
     {
-        return of(text, null, options, lineDelimiter);
+        return of(text, null, options, lineDelimiter, Map.of());
+    }
+
+    /**
+     * Parses a text with dbUnit's default options and the line delimiter of a line feed, for an editor
+     * session that added columns to a table that no row has yet.
+     *
+     * @param text The dataset text.
+     * @param tableKey The key of the table that the columns were added to.
+     * @param columnNames The names of the pending columns, in the order they were added.
+     * @return The parse.
+     */
+    static ParsedDataset withPendingColumns(final String text, final String tableKey,
+            final List<String> columnNames)
+    {
+        return of(text, null, FlatXmlOptions.DBUNIT_DEFAULTS, "\n", Map.of(tableKey, columnNames));
     }
 
     /**
@@ -81,15 +96,16 @@ record ParsedDataset(String text, DatasetModel model, FlatXmlIndex index, FlatXm
      */
     static ParsedDataset withDtd(final String text, final String dtdText)
     {
-        return of(text, DtdReader.read(dtdText), FlatXmlOptions.DBUNIT_DEFAULTS, "\n");
+        return of(text, DtdReader.read(dtdText), FlatXmlOptions.DBUNIT_DEFAULTS, "\n", Map.of());
     }
 
     private static ParsedDataset of(final String text, final DtdDeclarations declarations,
-            final FlatXmlOptions options, final String lineDelimiter)
+            final FlatXmlOptions options, final String lineDelimiter,
+            final Map<String, List<String>> pendingColumns)
     {
         final FlatXmlParseResult parse = FlatXmlParser.parse(text);
         final FlatXmlModelBuilder.Result built =
-                FlatXmlModelBuilder.build(text, parse, declarations, options, Map.of());
+                FlatXmlModelBuilder.build(text, parse, declarations, options, pendingColumns);
         final FlatXmlTextLayout layout = new FlatXmlTextLayout(text, lineDelimiter);
         return new ParsedDataset(text, built.model(), built.index(), layout, options);
     }
