@@ -23,6 +23,8 @@ package org.dbunit.eclipse.dataset.ui.actions;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.dbunit.eclipse.dataset.core.edit.DatasetDocument;
+import org.dbunit.eclipse.dataset.core.model.DatasetTable;
 import org.dbunit.eclipse.dataset.ui.grid.DatasetGridContext;
 import org.dbunit.eclipse.dataset.ui.grid.GridSelection;
 import org.eclipse.swt.graphics.Rectangle;
@@ -65,20 +67,23 @@ abstract class MoveRowsAction extends GridAction
         final GridSelection selection = context.getSelection();
         final int rowCount = selection.rowIndexes().size();
         final List<Rectangle> selectedRegions = context.getSelectedRegions();
-        final boolean applied = context.executeEdit(() -> context.getDatasetDocument()
-                .moveRows(selection.tableKey(), selection.firstRowIndex(), rowCount, delta));
+        final DatasetDocument document = context.getDatasetDocument();
+        final ColumnOrder oldOrder = ColumnOrder.of(document.requireTable(selection.tableKey()));
+        final boolean applied = context.executeEdit(() -> document.moveRows(selection.tableKey(),
+                selection.firstRowIndex(), rowCount, delta));
         if (applied)
         {
-            selectMovedRows(context, selection, selectedRegions);
+            selectMovedRows(context, selection, selectedRegions, oldOrder);
         }
     }
 
     /**
-     * Selects exactly the cells that were selected before the move, in their new place. Selecting regions
+     * Selects exactly the cells that were selected before the move, in their new place. The move can change
+     * the order of the columns too, which comes from the first row that has each column. Selecting regions
      * scrolls the grid sideways to the first of them, which whole rows do not need.
      */
     private void selectMovedRows(final DatasetGridContext context, final GridSelection selection,
-            final List<Rectangle> selectedRegions)
+            final List<Rectangle> selectedRegions, final ColumnOrder oldOrder)
     {
         if (selection.wholeRowsSelected())
         {
@@ -91,7 +96,8 @@ abstract class MoveRowsAction extends GridAction
             {
                 movedRegions.add(new Rectangle(region.x, region.y + delta, region.width, region.height));
             }
-            context.selectRegions(movedRegions);
+            final DatasetTable table = context.getDatasetDocument().requireTable(selection.tableKey());
+            context.selectRegions(oldOrder.regionsIn(ColumnOrder.of(table), movedRegions));
         }
     }
 }
