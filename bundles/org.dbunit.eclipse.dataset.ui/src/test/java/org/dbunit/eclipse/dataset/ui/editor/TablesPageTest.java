@@ -1062,6 +1062,46 @@ class TablesPageTest
         }
     }
 
+    @Test
+    void testMoveRowsUp_whenTheMoveChangesTheColumnOrder_keepsTheSameCellsSelected() throws Exception
+    {
+        try (UiTestWorkspace workspace = new UiTestWorkspace())
+        {
+            final IFile file = workspace.createFile("dataset.xml",
+                    "<dataset><T A=\"1\"/><T A=\"2\" C=\"c\"/><T A=\"3\" D=\"d\"/></dataset>");
+            final FlatXmlDatasetEditor editor = (FlatXmlDatasetEditor) workspace.open(file);
+            final IHandlerService handlerService =
+                    editor.getEditorSite().getService(IHandlerService.class);
+            selectCells(editor, new Point(2, 2));
+
+            handlerService.executeCommand(DatasetCommandIds.MOVE_ROWS_UP, null);
+
+            assertThat(editor.getTablesPage().getSelectedCellPositions())
+                    .as("D of the moved row must stay selected, at its new index.")
+                    .containsExactly(new Point(1, 1));
+        }
+    }
+
+    @Test
+    void testMoveRowsUp_whenTheMoveSeparatesTwoSelectedColumns_keepsTheCellsOfBothSelected() throws Exception
+    {
+        try (UiTestWorkspace workspace = new UiTestWorkspace())
+        {
+            final IFile file = workspace.createFile("dataset.xml", "<dataset><T A=\"1\"/>"
+                    + "<T A=\"2\" B=\"b\" C=\"c\"/><T A=\"3\" C=\"c\" D=\"d\"/></dataset>");
+            final FlatXmlDatasetEditor editor = (FlatXmlDatasetEditor) workspace.open(file);
+            final IHandlerService handlerService =
+                    editor.getEditorSite().getService(IHandlerService.class);
+            editor.getTablesPage().selectRegion(1, 2, 2, 1);
+
+            handlerService.executeCommand(DatasetCommandIds.MOVE_ROWS_UP, null);
+
+            assertThat(editor.getTablesPage().getSelectedCellPositions())
+                    .as("The columns are A, C, D, and B now, and D must stay out of the selection.")
+                    .containsExactlyInAnyOrder(new Point(1, 1), new Point(3, 1));
+        }
+    }
+
     private static FlatXmlDatasetEditor openThreeRows(final UiTestWorkspace workspace) throws Exception
     {
         final IFile file = workspace.createFile("dataset.xml", "<dataset><T A=\"1\" B=\"2\" C=\"3\"/>"
