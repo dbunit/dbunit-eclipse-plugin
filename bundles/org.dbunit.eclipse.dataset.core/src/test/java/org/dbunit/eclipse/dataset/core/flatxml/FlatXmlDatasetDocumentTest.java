@@ -2075,6 +2075,44 @@ class FlatXmlDatasetDocumentTest
     }
 
     @Test
+    void testMoveRows_whenMovingABlockSeveralPositions_movesItAsOneUndoStep() throws Exception
+    {
+        final IDocument document = new Document("<dataset>\n    <USERS ID=\"1\"/>\n    <USERS ID=\"2\"/>\n"
+                + "    <USERS ID=\"3\"/>\n    <USERS ID=\"4\"/>\n</dataset>\n");
+        final String original = document.get();
+        withUndoManager(document, undoManager ->
+        {
+            final FlatXmlDatasetDocument datasetDocument = create(document);
+            datasetDocument.refresh();
+
+            datasetDocument.moveRows("USERS", 0, 2, 2);
+
+            assertThat(document.get()).as("The block must pass both rows below it.")
+                    .isEqualTo("<dataset>\n    <USERS ID=\"3\"/>\n    <USERS ID=\"4\"/>\n"
+                            + "    <USERS ID=\"1\"/>\n    <USERS ID=\"2\"/>\n</dataset>\n");
+            undoManager.undo();
+            assertThat(document.get()).as("One undo must take the whole move back.").isEqualTo(original);
+        });
+    }
+
+    @Test
+    void testMoveRows_whenTheDistanceIsZero_changesNoTextAndAddsNoUndoStep() throws Exception
+    {
+        final String original = "<dataset><USERS ID=\"1\"/><USERS ID=\"2\"/></dataset>";
+        final IDocument document = new Document(original);
+        withUndoManager(document, undoManager ->
+        {
+            final FlatXmlDatasetDocument datasetDocument = create(document);
+            datasetDocument.refresh();
+
+            datasetDocument.moveRows("USERS", 1, 1, 0);
+
+            assertThat(document.get()).as("Standing still must not rewrite the text.").isEqualTo(original);
+            assertThat(undoManager.undoable()).as("Nothing changed, so there is nothing to undo.").isFalse();
+        });
+    }
+
+    @Test
     void testMoveRows_whenTableSegmentsAreInterleavedWithAnotherTable_stillRotatesCorrectly()
             throws Exception
     {

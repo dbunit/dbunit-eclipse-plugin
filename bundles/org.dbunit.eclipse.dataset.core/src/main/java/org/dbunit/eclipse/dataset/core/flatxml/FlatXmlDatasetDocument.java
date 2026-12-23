@@ -311,8 +311,11 @@ public final class FlatXmlDatasetDocument implements TextDatasetDocument
         final DatasetTable table = editableTable(tableKey);
         final RowEdits rowEdits = new RowEdits(editContext());
         final List<TextEdit> edits = rowEdits.moveEdits(tableKey, table, firstRowIndex, rowCount, delta);
-        applier.apply(document, edits);
-        refreshInternal(ChangeOrigin.EDIT);
+        if (!edits.isEmpty())
+        {
+            applier.apply(document, edits);
+            refreshInternal(ChangeOrigin.EDIT);
+        }
     }
 
     @Override

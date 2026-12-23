@@ -161,11 +161,6 @@ public final class Messages extends NLS
     public static String Edit_rowBlockOutOfRange;
 
     /**
-     * A block of rows can move only one position at a time.
-     */
-    public static String Edit_moveByOnePosition;
-
-    /**
      * A block of rows cannot move above the first row; {0} is the table.
      */
     public static String Edit_moveBeforeFirstRow;

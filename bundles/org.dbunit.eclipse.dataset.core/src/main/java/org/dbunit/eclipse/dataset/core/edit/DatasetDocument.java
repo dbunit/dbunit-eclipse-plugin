@@ -136,12 +136,14 @@ public interface DatasetDocument
     void deleteRows(String tableKey, int[] rowIndexes);
 
     /**
-     * Moves a contiguous block of rows up or down.
+     * Moves a contiguous block of rows up or down by any number of positions, as one change of the text. A
+     * distance of 0 changes nothing.
      *
      * @param tableKey The key of the table.
      * @param firstRowIndex The index of the first row of the block.
      * @param rowCount The number of rows in the block.
-     * @param delta The number of positions to move: -1 moves the block up, +1 moves it down.
+     * @param delta The number of positions to move the block by: negative moves it up, positive moves it
+     *              down, so that its first row ends at {@code firstRowIndex + delta}.
      */
     void moveRows(String tableKey, int firstRowIndex, int rowCount, int delta);
 

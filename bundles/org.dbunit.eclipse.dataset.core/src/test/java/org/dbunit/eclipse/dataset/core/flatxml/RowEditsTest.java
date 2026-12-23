@@ -44,6 +44,8 @@ class RowEditsTest
 
     private static final String CARL = "  <USERS ID=\"3\" NAME=\"Carl\"/>\n";
 
+    private static final String DAVE = "  <USERS ID=\"4\" NAME=\"Dave\"/>\n";
+
     private static final String ORDER = "  <ORDERS ID=\"10\"/>\n";
 
     private static final String BOB_WITH_EMAIL = "  <USERS ID=\"1\" NAME=\"Bob\" EMAIL=\"b@x.org\"/>\n";
@@ -92,10 +94,14 @@ class RowEditsTest
 
     private static String moved(final int firstRowIndex, final int rowCount, final int delta) throws Exception
     {
-        final ParsedDataset parsed = ParsedDataset.of(TEXT);
-        final List<TextEdit> edits =
-                rowEditsFor(parsed).moveEdits("USERS", usersOf(parsed), firstRowIndex, rowCount, delta);
-        return parsed.apply(edits);
+        return moved(TEXT, firstRowIndex, rowCount, delta);
+    }
+
+    private static String moved(final String text, final int firstRowIndex, final int rowCount,
+            final int delta) throws Exception
+    {
+        final ParsedDataset parsed = ParsedDataset.of(text);
+        return parsed.apply(moveEditsOf(parsed, firstRowIndex, rowCount, delta));
     }
 
     @Test
@@ -428,12 +434,80 @@ class RowEditsTest
     }
 
     @Test
-    void testMoveEdits_whenTheDistanceIsNotOnePosition_throwsDatasetEditException()
+    void testMoveEdits_whenARowMovesDownTwoPositions_placesItAfterBothRowsItPasses() throws Exception
     {
-        assertThatThrownBy(() -> moved(1, 1, 2)).as("Rows move by one position at a time.")
-                .isInstanceOf(DatasetEditException.class).hasMessage(Messages.Edit_moveByOnePosition);
-        assertThatThrownBy(() -> moved(1, 1, 0)).as("Standing still is not a move.")
-                .isInstanceOf(DatasetEditException.class).hasMessage(Messages.Edit_moveByOnePosition);
+        assertThat(moved(0, 1, 2)).as("Bob must go below Alice and Carl, which keep their order.")
+                .isEqualTo(dataset(ALICE, CARL, BOB, ORDER));
+    }
+
+    @Test
+    void testMoveEdits_whenARowMovesUpTwoPositions_placesItFirst() throws Exception
+    {
+        assertThat(moved(2, 1, -2)).as("Carl must go above Bob and Alice, which keep their order.")
+                .isEqualTo(dataset(CARL, BOB, ALICE, ORDER));
+    }
+
+    @Test
+    void testMoveEdits_whenABlockMovesDownPastTwoRows_keepsItsOrder() throws Exception
+    {
+        assertThat(moved(dataset(BOB, ALICE, CARL, DAVE), 0, 2, 2))
+                .as("Bob and Alice must go below Carl and Dave together.")
+                .isEqualTo(dataset(CARL, DAVE, BOB, ALICE));
+    }
+
+    @Test
+    void testMoveEdits_whenTheDistanceIsZero_returnsNoEdits()
+    {
+        assertThat(moveEditsOf(ParsedDataset.of(TEXT), 1, 1, 0)).as("Standing still changes no text.")
+                .isEmpty();
+    }
+
+    @Test
+    void testMoveEdits_whenTheBlockWouldStartBeforeTheFirstRow_throwsDatasetEditException()
+    {
+        final String message = NLS.bind(Messages.Edit_moveBeforeFirstRow, "USERS");
+
+        assertThatThrownBy(() -> moved(1, 1, -2)).as("Only one row is above Alice.")
+                .isInstanceOf(DatasetEditException.class).hasMessage(message);
+        assertThatThrownBy(() -> moved(1, 1, Integer.MIN_VALUE)).as("No distance may overflow the check.")
+                .isInstanceOf(DatasetEditException.class).hasMessage(message);
+    }
+
+    @Test
+    void testMoveEdits_whenTheBlockWouldEndAfterTheLastRow_throwsDatasetEditException()
+    {
+        final String message = NLS.bind(Messages.Edit_moveAfterLastRow, "USERS");
+
+        assertThatThrownBy(() -> moved(1, 1, 2)).as("Only one row is below Alice.")
+                .isInstanceOf(DatasetEditException.class).hasMessage(message);
+        assertThatThrownBy(() -> moved(1, 1, Integer.MAX_VALUE)).as("No distance may overflow the check.")
+                .isInstanceOf(DatasetEditException.class).hasMessage(message);
+    }
+
+    @Test
+    void testMoveEdits_whenTheFirstRowMovesDownBehindRowsThatLackAColumn_throwsDatasetEditException()
+    {
+        assertThatThrownBy(() -> moved(dataset(BOB_WITH_EMAIL, ALICE, CARL_WITH_EMAIL), 0, 1, 2))
+                .as("Alice would become the first row without an EMAIL, which Bob still has.")
+                .isInstanceOf(DatasetEditException.class)
+                .hasMessage(NLS.bind(Messages.Edit_firstRowWouldLoseColumn,
+                        new Object[] { "EMAIL", "USERS" }));
+    }
+
+    @Test
+    void testMoveEdits_whenARowWithEveryColumnMovesUpToTheTop_isAllowed() throws Exception
+    {
+        assertThat(moved(dataset(BOB_WITH_EMAIL, ALICE, CARL_WITH_EMAIL), 2, 1, -2))
+                .as("Carl has every column of Bob, so dbUnit keeps loading them all.")
+                .isEqualTo(dataset(CARL_WITH_EMAIL, BOB_WITH_EMAIL, ALICE));
+    }
+
+    @Test
+    void testMoveEdits_whenAnotherTableIsInterleaved_leavesItsElementInPlace() throws Exception
+    {
+        assertThat(moved(dataset(BOB, ORDER, ALICE, CARL), 0, 1, 2))
+                .as("Only the users may move; the order stays the second element.")
+                .isEqualTo(dataset(ALICE, ORDER, CARL, BOB));
     }
 
     @Test
