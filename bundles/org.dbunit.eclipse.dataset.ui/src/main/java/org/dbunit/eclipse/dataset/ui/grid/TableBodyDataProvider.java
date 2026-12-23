@@ -41,6 +41,8 @@ final class TableBodyDataProvider implements IDataProvider
 
     private String tableKey;
 
+    private boolean writingValue;
+
     TableBodyDataProvider(final DatasetGridContext context, final String tableKey)
     {
         this.context = context;
@@ -124,8 +126,27 @@ final class TableBodyDataProvider implements IDataProvider
         final String columnName = table.get().getColumns().get(columnIndex).name();
         final String key = tableKey;
         final String value = keepLineBreaks((String) newValue, (String) currentValue);
-        context.executeEdit(() -> context.getDatasetDocument().setCells(key,
-                List.of(new CellChange(rowIndex, columnName, value))));
+        final List<CellChange> changes = List.of(new CellChange(rowIndex, columnName, value));
+        writingValue = true;
+        try
+        {
+            context.executeEdit(() -> context.getDatasetDocument().setCells(key, changes));
+        }
+        finally
+        {
+            writingValue = false;
+        }
+    }
+
+    /**
+     * Returns whether this provider is writing a value of the grid, so that a change of the table comes from
+     * the user's own edit of a cell.
+     *
+     * @return True while {@link #setDataValue} writes a value.
+     */
+    boolean isWritingValue()
+    {
+        return writingValue;
     }
 
     /**

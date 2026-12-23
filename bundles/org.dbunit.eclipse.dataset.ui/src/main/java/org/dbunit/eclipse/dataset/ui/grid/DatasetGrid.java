@@ -596,7 +596,8 @@ public final class DatasetGrid
 
     /**
      * Cancels an open cell editor and an open edit dialog, because each commits to the position of the cell
-     * it was opened for, which another row or column may fill after the structure changed.
+     * it was opened for, which another row or column may fill after the structure changed. When the value of
+     * the editor changed the structure itself, the grid made the edit, so there is nothing to tell the user.
      */
     private void cancelEditsOfTheOldStructure()
     {
@@ -605,8 +606,11 @@ public final class DatasetGrid
         {
             cancelActiveCellEditor();
             dialogEditor.cancelDialog();
-            final DatasetGridContext context = bodyDataProvider.getContext();
-            context.setStatusMessage(Messages.DatasetGrid_editCancelledTableChanged);
+            if (!bodyDataProvider.isWritingValue())
+            {
+                final DatasetGridContext context = bodyDataProvider.getContext();
+                context.setStatusMessage(Messages.DatasetGrid_editCancelledTableChanged);
+            }
         }
     }
 
