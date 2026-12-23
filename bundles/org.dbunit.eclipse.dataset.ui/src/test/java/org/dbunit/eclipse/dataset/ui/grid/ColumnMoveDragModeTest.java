@@ -47,7 +47,12 @@ import org.eclipse.nebula.widgets.nattable.selection.command.SelectRegionCommand
 import org.eclipse.nebula.widgets.nattable.ui.action.IDragMode;
 import org.eclipse.nebula.widgets.nattable.viewport.ViewportLayer;
 import org.eclipse.nebula.widgets.nattable.viewport.command.ViewportDragCommand;
+import org.eclipse.swt.SWT;
 import org.eclipse.swt.events.MouseEvent;
+import org.eclipse.swt.graphics.GC;
+import org.eclipse.swt.graphics.Image;
+import org.eclipse.swt.graphics.ImageData;
+import org.eclipse.swt.graphics.RGB;
 import org.eclipse.swt.graphics.Rectangle;
 import org.eclipse.swt.layout.FillLayout;
 import org.eclipse.swt.widgets.Display;
@@ -302,14 +307,90 @@ class ColumnMoveDragModeTest
     }
 
     @Test
-    void testDrag_whenDroppedRightOfTheLastColumn_movesNothing()
+    void testDrag_whenDroppedRightOfTheLastColumn_movesTheColumnLast()
     {
         openGrid(FOUR_COLUMNS);
 
-        drag(1, natTable.getStartXOfColumnPosition(4) + natTable.getColumnWidthByPosition(4) + 40);
+        drag(1, rightOf(4));
 
-        assertThat(document.get()).as("There is no column to drop at.").isEqualTo(FOUR_COLUMNS);
-        assertThat(context.lastErrorMessage).as("A drop on nothing is no error.").isNull();
+        assertThat(columnNames()).as("The empty space behind the last column must count as its right half.")
+                .containsExactly("B", "C", "D", "A");
+        assertThat(selectedColumns()).as("The moved column must be selected.").containsExactly(3);
+    }
+
+    @Test
+    void testDrag_whenDroppedOnTheLeftHalfOfTheRowHeader_movesTheColumnFirst()
+    {
+        openGrid(FOUR_COLUMNS);
+
+        drag(3, leftHalfOf(0));
+
+        assertThat(columnNames()).as("The row header must count as the left half of the first column.")
+                .containsExactly("C", "A", "B", "D");
+    }
+
+    @Test
+    void testDrag_whenDroppedRightOfTheLastColumnAndTheLastPlaceIsRefused_showsTheRefusalAsAnError()
+    {
+        openGrid(LATER_ROW_ADDS_C);
+        final String refusal = datasetDocument.columnMoveTargets("T", 0, 1).refusal();
+
+        drag(1, rightOf(3));
+
+        assertThat(document.get()).as("A cannot go after a column of a later row.")
+                .isEqualTo(LATER_ROW_ADDS_C);
+        assertThat(context.lastErrorMessage).as("The status line must say why nothing moved.")
+                .isEqualTo(refusal);
+    }
+
+    @Test
+    void testMouseMove_rightOfTheLastColumn_paintsTheLineAtItsRightEdge()
+    {
+        openGrid(FOUR_COLUMNS);
+        final int rightEdge = natTable.getStartXOfColumnPosition(4) + natTable.getColumnWidthByPosition(4);
+        final IDragMode dragMode = press(mouseAt(centerOf(1)));
+        final boolean isLinePaintedAtThePress = isLinePaintedAt(rightEdge);
+
+        dragMode.mouseMove(natTable, mouseAt(rightOf(4)));
+
+        assertThat(isLinePaintedAtThePress).as("A drop at the press moves nothing, so there is no line.")
+                .isFalse();
+        assertThat(isLinePaintedAt(rightEdge)).as("The line must show where the drop puts the column.")
+                .isTrue();
+    }
+
+    /**
+     * Returns a point in the empty space of the grid behind the header at a grid position.
+     */
+    private int rightOf(final int columnPosition)
+    {
+        return natTable.getStartXOfColumnPosition(columnPosition)
+                + natTable.getColumnWidthByPosition(columnPosition) + 40;
+    }
+
+    /**
+     * Lets the overlay painters of the grid paint onto a white image, and returns whether the point just
+     * left of an edge between two headers is not white then.
+     */
+    private boolean isLinePaintedAt(final int edgeX)
+    {
+        final Display display = natTable.getDisplay();
+        final Image image = new Image(display, edgeX + 40, natTable.getHeight());
+        final GC gc = new GC(image);
+        try
+        {
+            gc.setBackground(display.getSystemColor(SWT.COLOR_WHITE));
+            gc.fillRectangle(image.getBounds());
+            natTable.getOverlayPainters().forEach(painter -> painter.paintOverlay(gc, natTable));
+            final ImageData painted = image.getImageData();
+            final RGB color = painted.palette.getRGB(painted.getPixel(edgeX - 1, 0));
+            return !color.equals(new RGB(255, 255, 255));
+        }
+        finally
+        {
+            gc.dispose();
+            image.dispose();
+        }
     }
 
     @Test

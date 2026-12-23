@@ -36,6 +36,7 @@ import org.eclipse.nebula.widgets.nattable.selection.SelectionLayer.MoveDirectio
 import org.eclipse.nebula.widgets.nattable.ui.util.CellEdgeEnum;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.events.MouseEvent;
+import org.eclipse.swt.widgets.Event;
 import org.eclipse.swt.widgets.Listener;
 
 /**
@@ -159,6 +160,28 @@ final class ColumnMoveDragMode extends ColumnReorderDragMode
         gesture.moveTo(event);
         pointerX = event.x;
         super.mouseMove(natTable, event);
+        // The base class paints the line for this event, and paints none beside the columns.
+        currentEvent = eventAtTheColumns(event);
+    }
+
+    private MouseEvent eventAtTheColumns(final MouseEvent event)
+    {
+        final Event eventAtTheColumns = new Event();
+        eventAtTheColumns.widget = event.widget;
+        eventAtTheColumns.x = nearestColumnX(event.x);
+        eventAtTheColumns.y = event.y;
+        return new MouseEvent(eventAtTheColumns);
+    }
+
+    /**
+     * Returns the x coordinate that is nearest to a given one and at a visible column, so that a drop beside
+     * the columns, such as in the empty space behind the last one, goes to the nearest column.
+     */
+    private int nearestColumnX(final int x)
+    {
+        final int firstX = natTable.getColumnWidthByPosition(0);
+        final int lastX = Math.min(natTable.getClientArea().width, natTable.getWidth()) - 1;
+        return Math.max(firstX, Math.min(x, lastX));
     }
 
     /**
@@ -296,12 +319,14 @@ final class ColumnMoveDragMode extends ColumnReorderDragMode
 
     /**
      * Returns the index of the column that a drop at a point goes before, or the column count after the last
-     * column, or -1 when there is no column to drop at.
+     * column. A point beside the columns counts as the nearest point at a column. The index is -1 when the
+     * grid has no column.
      */
     private int targetIndexAt(final int x)
     {
-        final CellEdgeEnum edge = getMoveDirection(x);
-        final int gridColumnPosition = natTable.getColumnPositionByX(x);
+        final int columnX = nearestColumnX(x);
+        final CellEdgeEnum edge = getMoveDirection(columnX);
+        final int gridColumnPosition = natTable.getColumnPositionByX(columnX);
         return targetIndexOf(getDragToGridColumnPosition(edge, gridColumnPosition));
     }
 
