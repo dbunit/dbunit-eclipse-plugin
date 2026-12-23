@@ -76,7 +76,7 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * Tests {@link FlatXmlDatasetDocument} against the staleness, refresh, and navigation rules of the Edit
  * Engine specification, using a plain {@link Document} (no workbench needed). It also checks the problems
- * that a refresh reports and the text that an edit writes against real dbUnit 3.5.2, which must still load
+ * that a refresh reports and the text that an edit writes against real dbUnit, which must still load
  * what the editor writes and fail where the model reports a problem.
  */
 class FlatXmlDatasetDocumentTest

@@ -48,7 +48,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Tests {@link FlatXmlModelBuilder} against the table and column grouping rules of the Model Builder and
- * Mapping sections of the flat XML specification, and against real dbUnit 3.5.2: it compares the model built
+ * Mapping sections of the flat XML specification, and against real dbUnit: it compares the model built
  * from each "parity" fixture with the dataset that dbUnit loads from the same file, so that the editor shows
  * exactly what dbUnit would read.
  */

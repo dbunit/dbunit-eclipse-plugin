@@ -40,7 +40,7 @@ import org.dbunit.eclipse.dataset.core.model.DatasetModel;
 import org.dbunit.eclipse.dataset.core.model.DatasetTable;
 
 /**
- * Compares the model that the editor builds from a dataset text with the dataset that real dbUnit 3.5.2
+ * Compares the model that the editor builds from a dataset text with the dataset that real dbUnit
  * loads from a file, so that the tests of the editor can show that it reads exactly what dbUnit would read.
  */
 final class DbUnitParity
