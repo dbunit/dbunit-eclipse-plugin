@@ -15,6 +15,7 @@
       <action dev="jeffjensen" type="fix" issue="22" system="github" due-to="Jeff Jensen">Move Rows Up and Move Rows Down keep exactly the selected cells selected, and Duplicate Rows selects only the same cells of the copies, so that the next command does not change the cells between them.</action>
       <action dev="jeffjensen" type="fix" issue="23" system="github" due-to="Jeff Jensen">Do not make a change on the Tables page when the editor first replaces its contents with those of a file that changed, because the change could affect another row or column than the selected one; the status line says so.</action>
       <action dev="jeffjensen" type="fix" issue="27" system="github" due-to="Jeff Jensen">Number the rows on the Tables page from 0 instead of 1, as dbUnit and the messages of the editor do.</action>
+      <action dev="jeffjensen" type="fix" issue="29" system="github" due-to="Jeff Jensen">Keep the selection in its column when a typed value, Delete Rows, or Paste changes the order of the columns, so that the next value or command does not change another column.</action>
     </release>
     <release version="1.0.1" date="Oct 9, 2026" description="Add Eclipse About icon.">
       <action dev="jeffjensen" type="add" issue="8" system="github" due-to="Jeff Jensen">Add the dbUnit icon to the Eclipse About dialog.</action>

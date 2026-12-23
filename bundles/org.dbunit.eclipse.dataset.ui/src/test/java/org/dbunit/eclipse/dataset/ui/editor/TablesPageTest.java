@@ -56,6 +56,7 @@ import org.eclipse.nebula.widgets.nattable.NatTable;
 import org.eclipse.nebula.widgets.nattable.config.CellConfigAttributes;
 import org.eclipse.nebula.widgets.nattable.edit.command.EditSelectionCommand;
 import org.eclipse.nebula.widgets.nattable.grid.GridRegion;
+import org.eclipse.nebula.widgets.nattable.selection.SelectionLayer.MoveDirectionEnum;
 import org.eclipse.nebula.widgets.nattable.selection.command.SelectCellCommand;
 import org.eclipse.nebula.widgets.nattable.style.CellStyleAttributes;
 import org.eclipse.nebula.widgets.nattable.style.DisplayMode;
@@ -1102,11 +1103,63 @@ class TablesPageTest
         }
     }
 
+    @Test
+    void testCellEdit_thatChangesTheColumnOrder_continuesInTheSameColumn() throws Exception
+    {
+        try (UiTestWorkspace workspace = new UiTestWorkspace())
+        {
+            final IFile file = workspace.createFile("dataset.xml",
+                    "<dataset><T ID=\"1\"/><T ID=\"2\"/></dataset>");
+            final FlatXmlDatasetEditor editor = (FlatXmlDatasetEditor) workspace.open(file);
+            editor.getDatasetDocument().addColumn("T", "NAME");
+            editor.getDatasetDocument().addColumn("T", "CITY");
+            selectCells(editor, new Point(2, 0));
+
+            typeAndPressEnter(editor, 'x');
+            typeAndPressEnter(editor, 'y');
+
+            assertThat(sourceDocument(editor).get()).as("Both values must go to CITY.")
+                    .isEqualTo("<dataset><T ID=\"1\" CITY=\"x\"/><T ID=\"2\" CITY=\"y\"/></dataset>");
+        }
+    }
+
+    @Test
+    void testDeleteRows_thatChangesTheColumnOrder_selectsACellOfTheSameColumn() throws Exception
+    {
+        try (UiTestWorkspace workspace = new UiTestWorkspace())
+        {
+            final IFile file = workspace.createFile("dataset.xml", "<dataset><T A=\"1\"/><T A=\"2\" C=\"c\"/>"
+                    + "<T A=\"3\" D=\"d\"/><T A=\"4\" C=\"e\"/></dataset>");
+            final FlatXmlDatasetEditor editor = (FlatXmlDatasetEditor) workspace.open(file);
+            final IHandlerService handlerService =
+                    editor.getEditorSite().getService(IHandlerService.class);
+            selectCells(editor, new Point(1, 1));
+
+            handlerService.executeCommand(DatasetCommandIds.DELETE_ROWS, null);
+
+            assertThat(editor.getTablesPage().getSelectedCellPositions())
+                    .as("The selection must stay in its column, C, which comes after D now.")
+                    .containsExactly(new Point(2, 1));
+        }
+    }
+
     private static FlatXmlDatasetEditor openThreeRows(final UiTestWorkspace workspace) throws Exception
     {
         final IFile file = workspace.createFile("dataset.xml", "<dataset><T A=\"1\" B=\"2\" C=\"3\"/>"
                 + "<T A=\"4\" B=\"5\" C=\"6\"/><T A=\"7\" B=\"8\" C=\"9\"/></dataset>");
         return (FlatXmlDatasetEditor) workspace.open(file);
+    }
+
+    /**
+     * Types a character over the value of the selected cell, and presses Enter, which selects the cell below.
+     */
+    private static void typeAndPressEnter(final FlatXmlDatasetEditor editor, final char character)
+    {
+        final CTabFolder tabFolder = editor.getTablesPage().getTabFolder();
+        final NatTable natTable = (NatTable) tabFolder.getSelection().getControl();
+        natTable.doCommand(new EditSelectionCommand(natTable, natTable.getConfigRegistry(), character));
+        natTable.getActiveCellEditor().commit(MoveDirectionEnum.DOWN);
+        UiTestWorkspace.processEvents();
     }
 
     /**

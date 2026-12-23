@@ -27,6 +27,7 @@ import java.util.List;
 
 import org.dbunit.eclipse.dataset.core.edit.ChangeOrigin;
 import org.dbunit.eclipse.dataset.core.flatxml.FlatXmlDatasetDocument;
+import org.dbunit.eclipse.dataset.core.model.DatasetColumn;
 import org.dbunit.eclipse.dataset.core.model.DatasetTable;
 import org.eclipse.core.commands.ExecutionException;
 import org.eclipse.jface.text.Document;
@@ -148,8 +149,8 @@ class PasteActionTest extends GridActionFixture
             assertThat(table.getRows().get(1).getValue(1)).isEqualTo("Y");
             assertThat(table.getRows().get(2).getValue(0)).isEqualTo("30");
             assertThat(table.getRows().get(2).getValue(1)).isEqualTo("Z");
-            assertThat(context.selectedRegion).as("Paste must select the pasted block.")
-                    .isEqualTo(new Rectangle(0, 0, 2, 3));
+            assertThat(context.newlySelectedRegions).as("Paste must select the pasted block.")
+                    .containsExactly(new Rectangle(0, 0, 2, 3));
 
             undoManager.undo();
             datasetDocument.refresh();
@@ -385,8 +386,8 @@ class PasteActionTest extends GridActionFixture
             assertThat(table.getRows().get(0).getValue(1)).isEqualTo("Alice");
             assertThat(table.getRows().get(1).getValue(0)).isEqualTo("2");
             assertThat(table.getRows().get(1).getValue(1)).isEqualTo("Bob");
-            assertThat(context.selectedRegion).as("Paste must select the pasted block.")
-                    .isEqualTo(new Rectangle(0, 0, 2, 2));
+            assertThat(context.newlySelectedRegions).as("Paste must select the pasted block.")
+                    .containsExactly(new Rectangle(0, 0, 2, 2));
 
             undoManager.undo();
             datasetDocument.refresh();
@@ -399,6 +400,48 @@ class PasteActionTest extends GridActionFixture
             undoManager.disconnect(this);
             DocumentUndoManagerRegistry.disconnect(document);
         }
+    }
+
+    @Test
+    void testPaste_thatChangesTheColumnOrder_selectsThePastedCells()
+    {
+        final FlatXmlDatasetDocument datasetDocument = create("<dataset><T A=\"1\"/>"
+                + "<T A=\"2\" B=\"b\" C=\"c\"/><T A=\"3\" D=\"d\" B=\"e\"/></dataset>");
+        final TestContext context = new TestContext(datasetDocument, "T");
+        context.rowIndexes = List.of(1);
+        context.columnIndexes = List.of(1, 2);
+        context.clipboardText = "\tx";
+
+        new PasteAction(context).run();
+
+        assertThat(datasetDocument.requireTable("T").getColumns()).extracting(DatasetColumn::name)
+                .as("Without the value of B in its first row, B must come after D.")
+                .containsExactly("A", "C", "D", "B");
+        assertThat(context.newlySelectedRegions).as("Exactly the pasted cells must be selected, B and C.")
+                .containsExactly(new Rectangle(3, 1, 1, 1), new Rectangle(1, 1, 1, 1));
+    }
+
+    @Test
+    void testPaste_withMoreColumnsThanFitThatChangesTheColumnOrder_selectsThePastedCells()
+    {
+        final FlatXmlDatasetDocument datasetDocument = create("<dataset><T A=\"1\"/>"
+                + "<T A=\"2\" B=\"b\" C=\"c\"/><T A=\"3\" D=\"d\" B=\"e\"/></dataset>");
+        final TestContext context = new TestContext(datasetDocument, "T");
+        context.rowIndexes = List.of(1);
+        context.columnIndexes = List.of(1);
+        context.clipboardText = "\tx\ty\tz";
+
+        new PasteAction(context).run();
+
+        assertThat(datasetDocument.requireTable("T").getColumns()).extracting(DatasetColumn::name)
+                .as("Without the value of B in its first row, B must come after D.")
+                .containsExactly("A", "C", "D", "B");
+        assertThat(context.newlySelectedRegions)
+                .as("The cells of B, C, and D must be selected; the last value has no column.")
+                .containsExactly(new Rectangle(3, 1, 1, 1), new Rectangle(1, 1, 1, 1),
+                        new Rectangle(2, 1, 1, 1));
+        assertThat(context.statusMessage).as("The user must be told that one value has no column.")
+                .isEqualTo("Ignored 1 pasted column beyond the table's last column.");
     }
 
     @Test
@@ -419,8 +462,8 @@ class PasteActionTest extends GridActionFixture
                 .as("A pasted blank line cannot become a row, so the rows around it must be pasted without "
                         + "it.")
                 .containsExactly(List.of("10", "X"), List.of("30", "Z"));
-        assertThat(context.selectedRegion).as("Paste must select the rows it wrote.")
-                .isEqualTo(new Rectangle(0, 0, 2, 2));
+        assertThat(context.newlySelectedRegions).as("Paste must select the rows it wrote.")
+                .containsExactly(new Rectangle(0, 0, 2, 2));
         assertThat(context.statusMessage).as("Paste must say that it skipped a row.")
                 .isEqualTo("Skipped 1 pasted row without values, because a new row needs at least one "
                         + "value.");
@@ -443,8 +486,9 @@ class PasteActionTest extends GridActionFixture
         assertThat(table.getRows()).extracting(row -> row.getValues())
                 .as("A trailing blank line must not fail the paste of the rows before it.")
                 .containsExactly(List.of("1", "Alice"), List.of("2", "Bob"));
-        assertThat(context.selectedRegion).as("Paste must select the rows it wrote, not the skipped one.")
-                .isEqualTo(new Rectangle(0, 0, 2, 2));
+        assertThat(context.newlySelectedRegions)
+                .as("Paste must select the rows it wrote, not the skipped one.")
+                .containsExactly(new Rectangle(0, 0, 2, 2));
         assertThat(context.statusMessage).as("Paste must say that it skipped a row.")
                 .isEqualTo("Skipped 1 pasted row without values, because a new row needs at least one "
                         + "value.");
@@ -467,8 +511,8 @@ class PasteActionTest extends GridActionFixture
         assertThat(table.getRows()).as("Blank lines must not add rows.").isEmpty();
         assertThat(context.multiCellEditTitles).as("A paste with nothing to write must not run an edit.")
                 .isEmpty();
-        assertThat(context.selectedRegion).as("A paste that wrote nothing must not select anything.")
-                .isNull();
+        assertThat(context.newlySelectedRegions)
+                .as("A paste that wrote nothing must not select anything.").isNull();
         assertThat(context.statusMessage).as("Paste must say why nothing was added.")
                 .isEqualTo("Skipped 2 pasted rows without values, because a new row needs at least one "
                         + "value.");
