@@ -20,6 +20,7 @@
       <action dev="jeffjensen" type="fix" issue="30" system="github" due-to="Jeff Jensen">Cancel the edit of a cell when the editor reloads the file and another row, or a row with other values, takes the place of the edited one, so that the value does not go into another row; the status line says so.</action>
       <action dev="jeffjensen" type="fix" issue="33" system="github" due-to="Jeff Jensen">Duplicate Rows no longer scrolls the grid back to its first column when it copies whole rows.</action>
       <action dev="jeffjensen" type="fix" issue="31" system="github" due-to="Jeff Jensen">Move a comment that follows a row at the end of its line together with that row.</action>
+      <action dev="jeffjensen" type="fix" issue="32" system="github" due-to="Jeff Jensen">Insert a new row right after the row before it, so that a comment on a line of its own above the next row stays above that row.</action>
     </release>
     <release version="1.0.1" date="Oct 9, 2026" description="Add Eclipse About icon.">
       <action dev="jeffjensen" type="add" issue="8" system="github" due-to="Jeff Jensen">Add the dbUnit icon to the Eclipse About dialog.</action>

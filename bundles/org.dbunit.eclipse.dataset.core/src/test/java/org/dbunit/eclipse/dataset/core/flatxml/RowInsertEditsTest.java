@@ -156,6 +156,40 @@ class RowInsertEditsTest
     }
 
     @Test
+    void testPlan_whenACommentIsAboveTheNextRow_insertsBeforeTheComment() throws Exception
+    {
+        final String commented = beforeAlice("  <!-- the child -->\n");
+
+        final String result = result(ParsedDataset.of(commented), "USERS", 1, List.of(row("3", "Carl")));
+
+        assertThat(result).as("The comment must stay above its row.").isEqualTo(
+                beforeAlice("  <USERS ID=\"3\" NAME=\"Carl\"/>\n  <!-- the child -->\n"));
+    }
+
+    @Test
+    void testPlan_whenACommentIsAboveTheFirstRow_insertsANewFirstRowAfterTheComment() throws Exception
+    {
+        final String commented = beforeBob("  <!-- the users -->\n");
+
+        final String result = result(ParsedDataset.of(commented), "USERS", 0, List.of(row("3", "Carl")));
+
+        assertThat(result).as("No row comes before the new one, so it goes right before the old first row.")
+                .isEqualTo(beforeBob("  <!-- the users -->\n  <USERS ID=\"3\" NAME=\"Carl\"/>\n"));
+    }
+
+    @Test
+    void testPlan_whenAnElementOfAnotherTableIsBetweenTheRows_putsTheRowRightAfterTheRowBefore()
+            throws Exception
+    {
+        final String interleaved = beforeAlice("  <ORDERS ID=\"9\"/>\n");
+
+        final String result = result(ParsedDataset.of(interleaved), "USERS", 1, List.of(row("3", "Carl")));
+
+        assertThat(result).as("The new row must go to the same place as a copy of the row before it.")
+                .isEqualTo(beforeAlice("  <USERS ID=\"3\" NAME=\"Carl\"/>\n  <ORDERS ID=\"9\"/>\n"));
+    }
+
+    @Test
     void testPlan_whenSeveralRowsAreInserted_writesThemInOrderBeforeTheAnchor() throws Exception
     {
         final String result =
