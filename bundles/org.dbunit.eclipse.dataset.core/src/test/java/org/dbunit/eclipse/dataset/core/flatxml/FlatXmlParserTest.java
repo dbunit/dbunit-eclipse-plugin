@@ -46,7 +46,7 @@ import org.xml.sax.SAXParseException;
 
 /**
  * Tests {@link FlatXmlParser} against the scanning rules of the flat XML specification, and against real
- * dbUnit 3.5.2: for text content, comments, processing instructions, and CDATA sections, it compares
+ * dbUnit: for text content, comments, processing instructions, and CDATA sections, it compares
  * whether the parser reports a dataset as not well-formed with whether dbUnit fails to load it, so that the
  * editor neither lets the user edit a file that dbUnit cannot load nor refuses one that dbUnit loads.
  */
