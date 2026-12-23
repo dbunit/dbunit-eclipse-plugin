@@ -107,6 +107,12 @@ final class StubGridContext implements DatasetGridContext
     }
 
     @Override
+    public void selectColumns(final int firstColumnIndex, final int columnCount)
+    {
+        // The stub has no selection.
+    }
+
+    @Override
     public Shell getShell()
     {
         return null;

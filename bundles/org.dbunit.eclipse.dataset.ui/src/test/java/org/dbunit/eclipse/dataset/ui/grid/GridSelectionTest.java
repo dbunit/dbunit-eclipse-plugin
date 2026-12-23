@@ -217,6 +217,18 @@ class GridSelectionTest
     }
 
     @Test
+    void testIsContiguousColumnSelection_ofColumnsWithAndWithoutAGap_isTrueOnlyWithoutOne()
+    {
+        final List<Integer> oneRow = List.of(0);
+
+        assertThat(new GridSelection("USERS", 5, 5, 0, 0, oneRow, List.of(1, 2, 3), false)
+                .isContiguousColumnSelection()).as("Columns 1 to 3 have no gap.").isTrue();
+        assertThat(new GridSelection("USERS", 5, 5, 0, 0, oneRow, List.of(1, 3), false)
+                .isContiguousColumnSelection()).as("Column 2 is missing between 1 and 3.").isFalse();
+        assertThat(GridSelection.NONE.isContiguousColumnSelection()).as("Nothing is selected.").isFalse();
+    }
+
+    @Test
     void testConstructor_whenTheGivenListsChangeAfterwards_keepsTheIndexesItWasGiven()
     {
         final List<Integer> rowIndexes = new ArrayList<>(List.of(1, 2));

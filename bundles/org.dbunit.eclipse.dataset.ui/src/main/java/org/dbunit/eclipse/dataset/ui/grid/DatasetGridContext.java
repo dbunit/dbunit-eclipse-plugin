@@ -118,6 +118,17 @@ public interface DatasetGridContext
     void selectRegion(int firstColumnIndex, int firstRowIndex, int columnCount, int rowCount);
 
     /**
+     * Selects a block of whole columns of the active grid, and scrolls the block's first column into view
+     * without scrolling the rows. An operation calls it after its edit, which has then already refreshed the
+     * grid.
+     *
+     * @param firstColumnIndex The index of the block's first column.
+     * @param columnCount The number of columns to select.
+     * @since 1.1.0
+     */
+    void selectColumns(int firstColumnIndex, int columnCount);
+
+    /**
      * Returns the shell to parent dialogs on.
      *
      * @return The page's shell.

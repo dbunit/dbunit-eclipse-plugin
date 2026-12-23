@@ -46,6 +46,10 @@
             categoryId="org.dbunit.eclipse.dataset.ui.category"/>
       <command id="org.dbunit.eclipse.dataset.ui.deleteColumn" name="%command.deleteColumn.name"
             categoryId="org.dbunit.eclipse.dataset.ui.category"/>
+      <command id="org.dbunit.eclipse.dataset.ui.moveColumnsLeft" name="%command.moveColumnsLeft.name"
+            categoryId="org.dbunit.eclipse.dataset.ui.category"/>
+      <command id="org.dbunit.eclipse.dataset.ui.moveColumnsRight" name="%command.moveColumnsRight.name"
+            categoryId="org.dbunit.eclipse.dataset.ui.category"/>
       <command id="org.dbunit.eclipse.dataset.ui.addTable" name="%command.addTable.name"
             categoryId="org.dbunit.eclipse.dataset.ui.category"/>
       <command id="org.dbunit.eclipse.dataset.ui.renameTable" name="%command.renameTable.name"
@@ -80,6 +84,12 @@
             contextId="org.dbunit.eclipse.dataset.ui.tablesPageContext"
             schemeId="org.eclipse.ui.defaultAcceleratorConfiguration"/>
       <key sequence="M3+ARROW_DOWN" commandId="org.dbunit.eclipse.dataset.ui.moveRowsDown"
+            contextId="org.dbunit.eclipse.dataset.ui.tablesPageContext"
+            schemeId="org.eclipse.ui.defaultAcceleratorConfiguration"/>
+      <key sequence="M2+M3+ARROW_LEFT" commandId="org.dbunit.eclipse.dataset.ui.moveColumnsLeft"
+            contextId="org.dbunit.eclipse.dataset.ui.tablesPageContext"
+            schemeId="org.eclipse.ui.defaultAcceleratorConfiguration"/>
+      <key sequence="M2+M3+ARROW_RIGHT" commandId="org.dbunit.eclipse.dataset.ui.moveColumnsRight"
             contextId="org.dbunit.eclipse.dataset.ui.tablesPageContext"
             schemeId="org.eclipse.ui.defaultAcceleratorConfiguration"/>
       <key sequence="M1+D" commandId="org.dbunit.eclipse.dataset.ui.fillDown"

@@ -81,6 +81,15 @@ final class ActiveGrid
         }
     }
 
+    void selectColumns(final int firstColumnIndex, final int columnCount)
+    {
+        final DatasetGrid grid = activeGrid.get();
+        if (grid != null)
+        {
+            grid.selectAndShowColumns(firstColumnIndex, columnCount);
+        }
+    }
+
     Text getActiveCellEditorText()
     {
         final CTabItem selected = tabFolder.getSelection();

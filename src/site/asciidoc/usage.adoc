@@ -178,6 +178,8 @@ When the file is not refreshed, as for a file outside the workspace, the editor 
 |Add Column... | |Column header menu, toolbar
 |Rename Column... | |Column header menu
 |Delete Column | |Column header menu, toolbar
+|Move Columns Left |Alt+Shift+Left |Column header and cell menus
+|Move Columns Right |Alt+Shift+Right |Column header and cell menus
 |Add Table... | |Tab menu, toolbar
 |Rename Table... | |Tab menu
 |Delete Table | |Tab menu
@@ -217,6 +219,8 @@ so a column can move only among the columns that the same row is the first to ha
 which is every column when the first row has them all.
 A pending column stays after the columns that rows have.
 When the columns cannot go where you drop them, the status line says why.
+*Move Columns Left* and *Move Columns Right* move one block of adjacent columns past its neighbor,
+under the same rules.
 
 Tables::
 *Add Table* asks for the table name and, optionally, comma-separated column names,

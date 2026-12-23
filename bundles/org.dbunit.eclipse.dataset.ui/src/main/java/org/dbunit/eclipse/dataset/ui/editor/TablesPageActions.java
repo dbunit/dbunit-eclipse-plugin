@@ -41,6 +41,8 @@ import org.dbunit.eclipse.dataset.ui.actions.FillDownAction;
 import org.dbunit.eclipse.dataset.ui.actions.GridAction;
 import org.dbunit.eclipse.dataset.ui.actions.InsertRowAboveAction;
 import org.dbunit.eclipse.dataset.ui.actions.InsertRowBelowAction;
+import org.dbunit.eclipse.dataset.ui.actions.MoveColumnsLeftAction;
+import org.dbunit.eclipse.dataset.ui.actions.MoveColumnsRightAction;
 import org.dbunit.eclipse.dataset.ui.actions.MoveRowsDownAction;
 import org.dbunit.eclipse.dataset.ui.actions.MoveRowsUpAction;
 import org.dbunit.eclipse.dataset.ui.actions.PasteAction;
@@ -109,6 +111,10 @@ final class TablesPageActions
     private final RenameColumnAction renameColumnAction;
 
     private final DeleteColumnAction deleteColumnAction;
+
+    private final MoveColumnsLeftAction moveColumnsLeftAction;
+
+    private final MoveColumnsRightAction moveColumnsRightAction;
 
     private final AddTableAction addTableAction;
 
@@ -184,6 +190,8 @@ final class TablesPageActions
         addColumnAction = new AddColumnAction(context);
         renameColumnAction = new RenameColumnAction(context);
         deleteColumnAction = new DeleteColumnAction(context);
+        moveColumnsLeftAction = new MoveColumnsLeftAction(context);
+        moveColumnsRightAction = new MoveColumnsRightAction(context);
         addTableAction = new AddTableAction(context);
         renameTableAction = new RenameTableAction(context);
         deleteTableAction = new DeleteTableAction(context);
@@ -206,6 +214,8 @@ final class TablesPageActions
         gridActions.add(addColumnAction);
         gridActions.add(renameColumnAction);
         gridActions.add(deleteColumnAction);
+        gridActions.add(moveColumnsLeftAction);
+        gridActions.add(moveColumnsRightAction);
         gridActions.add(addTableAction);
         gridActions.add(renameTableAction);
         gridActions.add(deleteTableAction);
@@ -319,6 +329,8 @@ final class TablesPageActions
             menu.add(deleteRowsAction);
             menu.add(moveRowsUpAction);
             menu.add(moveRowsDownAction);
+            menu.add(moveColumnsLeftAction);
+            menu.add(moveColumnsRightAction);
             menu.add(setNullAction);
             menu.add(setEmptyStringAction);
             menu.add(fillDownAction);
@@ -339,6 +351,8 @@ final class TablesPageActions
             menu.add(addColumnAction);
             menu.add(renameColumnAction);
             menu.add(deleteColumnAction);
+            menu.add(moveColumnsLeftAction);
+            menu.add(moveColumnsRightAction);
         }
     }
 
