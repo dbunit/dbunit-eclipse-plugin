@@ -39,9 +39,9 @@ import org.eclipse.text.edits.TextEdit;
 /**
  * Plans the text edits that duplicate, delete, and move rows that a table already has: it validates the
  * rows or the block of rows against the table, and works out the edits from the elements of the rows, so that
- * a copy keeps its row's indentation, a deleted row leaves no blank line, and a moved block swaps its text
- * with its neighbor. It plans against the index, the layout, and the text of the {@link EditContext} that it
- * is created with, which is meant for one operation.
+ * a copy keeps its row's indentation, a deleted row leaves no blank line, and a moved block rotates its text
+ * with the rows that it passes. It plans against the index, the layout, and the text of the
+ * {@link EditContext} that it is created with, which is meant for one operation.
  */
 final class RowEdits
 {
@@ -130,23 +130,28 @@ final class RowEdits
     }
 
     /**
-     * Plans moving a block of rows one position up or down.
+     * Plans moving a block of rows up or down by any number of positions.
      *
      * @param tableKey The key of the table.
      * @param table The table.
      * @param firstRowIndex The index of the first row of the block.
      * @param rowCount The number of rows in the block.
-     * @param delta The distance to move the block by, which is -1 to move it up or 1 to move it down.
-     * @return The edits.
+     * @param delta The number of positions to move the block by: negative moves it up, positive moves it
+     *              down.
+     * @return The edits; none when the distance is 0.
      * @throws org.dbunit.eclipse.dataset.core.edit.DatasetEditException When the block is not in the table,
-     *         the distance is not one position, or there is no room to move.
+     *         there is no room to move, or the row that the move puts on top lacks a column of the first row
+     *         that dbUnit would then ignore.
      */
     List<TextEdit> moveEdits(final String tableKey, final DatasetTable table, final int firstRowIndex,
             final int rowCount, final int delta)
     {
         final List<FlatXmlElement> rowElements = index.getRowElements(tableKey);
         requireRowBlock(table, rowElements.size(), firstRowIndex, rowCount);
-        requireOneRowStep(delta);
+        if (delta == 0)
+        {
+            return List.of();
+        }
         requireRoomToMove(table, rowElements.size(), firstRowIndex, rowCount, delta);
         requireFirstElementColumnsKeptByMove(tableKey, table, firstRowIndex, rowCount, delta);
 
@@ -236,17 +241,23 @@ final class RowEdits
 
     /**
      * Returns the index of the row that a move puts at the top of the table, or -1 when the move leaves the
-     * first row where it is. Moving a block up passes the row above it, so the block's first row reaches the
-     * top when it starts at row 1; moving a block down passes the row below it, so that row reaches the top
-     * when the block starts at row 0.
+     * first row where it is. Moving a block up to the top puts the block's first row there; moving a block
+     * down from the top puts the row below the block there.
      */
     private static int rowMovedToTop(final int firstRowIndex, final int rowCount, final int delta)
     {
-        if (delta < 0)
-        {
-            return firstRowIndex == 1 ? firstRowIndex : -1;
-        }
-        return firstRowIndex == 0 ? rowCount : -1;
+        final int startPosition = Math.min(firstRowIndex, firstRowIndex + delta);
+        return startPosition == 0 ? rotationOf(rowCount, delta) : -1;
+    }
+
+    /**
+     * Returns by how many positions a move rotates the rows that it touches towards the top. Moving a block
+     * down brings the rows that it passes to the front, so the rotation is the size of the block; moving a
+     * block up brings the block to the front, so the rotation is the distance.
+     */
+    private static int rotationOf(final int rowCount, final int delta)
+    {
+        return delta > 0 ? rowCount : -delta;
     }
 
     /**
@@ -278,23 +289,15 @@ final class RowEdits
         }
     }
 
-    private static void requireOneRowStep(final int delta)
-    {
-        if (delta != -1 && delta != 1)
-        {
-            throw new DatasetEditException(Messages.Edit_moveByOnePosition);
-        }
-    }
-
     private static void requireRoomToMove(final DatasetTable table, final int totalRows,
             final int firstRowIndex, final int blockSize, final int delta)
     {
-        if (delta < 0 && firstRowIndex == 0)
+        if (delta < -firstRowIndex)
         {
             throw new DatasetEditException(
                     NLS.bind(Messages.Edit_moveBeforeFirstRow, table.getName()));
         }
-        if (delta > 0 && firstRowIndex + blockSize >= totalRows)
+        if (delta > totalRows - firstRowIndex - blockSize)
         {
             throw new DatasetEditException(
                     NLS.bind(Messages.Edit_moveAfterLastRow, table.getName()));
@@ -302,15 +305,17 @@ final class RowEdits
     }
 
     /**
-     * Returns the edits that move a block of rows one position up or down: one replace edit for each row of
-     * the block and for the neighbouring row it passes, which rotates their texts by one position. The
-     * arguments are already validated.
+     * Returns the edits that move a block of rows: one replace edit for each row of the block and for each
+     * row that it passes, which rotates their texts. Whatever lies between the rows, such as whitespace,
+     * comments, and elements of other tables, stays in place. The arguments are already validated, and the
+     * distance is not 0.
      */
     private List<TextEdit> rowMoveEdits(final List<FlatXmlElement> rowElements, final int firstRowIndex,
             final int rowCount, final int delta)
     {
-        final int startPosition = delta < 0 ? firstRowIndex - 1 : firstRowIndex;
-        final int positionCount = rowCount + 1;
+        final int startPosition = Math.min(firstRowIndex, firstRowIndex + delta);
+        final int positionCount = rowCount + Math.abs(delta);
+        final int rotation = rotationOf(rowCount, delta);
         final String text = context.text();
         final List<FlatXmlElement> positions = new ArrayList<>();
         final List<String> texts = new ArrayList<>();
@@ -324,8 +329,7 @@ final class RowEdits
         final List<TextEdit> edits = new ArrayList<>();
         for (int i = 0; i < positionCount; i++)
         {
-            final int sourceIndex =
-                    delta > 0 ? Math.floorMod(i - 1, positionCount) : Math.floorMod(i + 1, positionCount);
+            final int sourceIndex = (i + rotation) % positionCount;
             final FlatXmlElement position = positions.get(i);
             edits.add(new ReplaceEdit(position.offset(), position.endOffset() - position.offset(),
                     texts.get(sourceIndex)));
