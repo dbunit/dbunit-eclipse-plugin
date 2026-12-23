@@ -23,6 +23,7 @@ package org.dbunit.eclipse.dataset.ui.editor;
 import java.util.List;
 
 import org.dbunit.eclipse.dataset.core.edit.DatasetDocument;
+import org.dbunit.eclipse.dataset.core.edit.DatasetEditException;
 import org.dbunit.eclipse.dataset.ui.grid.DatasetGridContext;
 import org.dbunit.eclipse.dataset.ui.grid.GridSelection;
 import org.eclipse.jface.action.IMenuManager;
@@ -31,16 +32,29 @@ import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Text;
 
 /**
- * A {@link DatasetGridContext} for tests that need grids but not a page: it is editable, runs every edit
- * directly, and does nothing else.
+ * A {@link DatasetGridContext} for tests that need grids but not a page: it is editable unless a test says
+ * otherwise, runs every edit directly, keeps the message of an edit that was refused, and does nothing else.
  */
 final class StubGridContext implements DatasetGridContext
 {
+    /**
+     * The message of the last edit when it was refused, or null.
+     */
+    String lastErrorMessage;
+
     private final DatasetDocument datasetDocument;
+
+    private final boolean editable;
 
     StubGridContext(final DatasetDocument datasetDocument)
     {
+        this(datasetDocument, true);
+    }
+
+    StubGridContext(final DatasetDocument datasetDocument, final boolean editable)
+    {
         this.datasetDocument = datasetDocument;
+        this.editable = editable;
     }
 
     @Override
@@ -52,7 +66,7 @@ final class StubGridContext implements DatasetGridContext
     @Override
     public boolean isEditable()
     {
-        return true;
+        return editable;
     }
 
     @Override
@@ -70,8 +84,21 @@ final class StubGridContext implements DatasetGridContext
     @Override
     public boolean executeEdit(final Runnable edit)
     {
-        edit.run();
-        return true;
+        if (!editable)
+        {
+            return false;
+        }
+        try
+        {
+            edit.run();
+            lastErrorMessage = null;
+            return true;
+        }
+        catch (final DatasetEditException e)
+        {
+            lastErrorMessage = e.getMessage();
+            return false;
+        }
     }
 
     @Override

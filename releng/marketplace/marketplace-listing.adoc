@@ -87,7 +87,7 @@ When a format is added, change that sentence here, in `README.adoc`, and in
 <ul>
 <li>Each table is a sheet, its rows are spreadsheet rows, and its values are cells.</li>
 <li>Type to edit, Enter and Tab to move, copy and paste rectangular ranges to and from Excel or LibreOffice.</li>
-<li>Insert, duplicate, move, and delete rows; add, rename, and delete columns and tables; reorder columns by dragging their headers.</li>
+<li>Insert, duplicate, move, and delete rows; add, rename, and delete columns and tables; reorder rows, columns, and tables by dragging them.</li>
 <li>NULL and empty string are shown and edited distinctly.</li>
 <li>Understands dbUnit semantics: column sensing, empty tables, repeated table segments, and DTD-declared columns and tables.</li>
 <li>Warns about dataset content that dbUnit ignores or rejects.</li>

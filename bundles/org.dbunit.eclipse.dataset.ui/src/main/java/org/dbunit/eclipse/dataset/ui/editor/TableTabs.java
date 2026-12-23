@@ -26,6 +26,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import org.dbunit.eclipse.dataset.core.edit.DatasetDocument;
+import org.dbunit.eclipse.dataset.core.edit.DatasetEditException;
 import org.dbunit.eclipse.dataset.core.edit.TableChanges;
 import org.dbunit.eclipse.dataset.core.model.CellAddress;
 import org.dbunit.eclipse.dataset.core.model.DatasetModel;
@@ -51,8 +53,10 @@ import org.eclipse.ui.PlatformUI;
  * in the order of the model, with the name, the tooltip, the font, and the problem icon of each tab. The page
  * tells the tabs which tables of the model are tables that they show under other keys, so that a renamed
  * table keeps its tab and its grid, and which table's tab to select. A tab stays selected when the tabs
- * move, and when the selected table is gone, the tab that takes its place is selected. All of it belongs to
- * the tab folder, so it may be used on the UI thread only.
+ * move, and when the selected table is gone, the tab that takes its place is selected. The user can drag a
+ * tab to move its table, which {@link TableTabDrag} follows; the tabs move when the model has the new order,
+ * as they do after any other change. All of it belongs to the tab folder, so it may be used on the UI thread
+ * only.
  */
 final class TableTabs
 {
@@ -147,6 +151,101 @@ final class TableTabs
             }
         }
         return null;
+    }
+
+    /**
+     * Returns the key of the table that a tab shows.
+     *
+     * @param item The tab, or null.
+     * @return The key, or null when the item is not the tab of a table.
+     */
+    String tableKeyOf(final CTabItem item)
+    {
+        for (final Map.Entry<String, TableTab> entry : tabsByKey.entrySet())
+        {
+            if (entry.getValue().item().equals(item))
+            {
+                return entry.getKey();
+            }
+        }
+        return null;
+    }
+
+    String tableKeyAt(final int index)
+    {
+        return tableKeyOf(tabFolder.getItem(index));
+    }
+
+    /**
+     * Returns the place of a table's tab among the tabs.
+     *
+     * @param tableKey The key of the table.
+     * @return The index of the tab in the folder, or -1 when the table has no tab.
+     */
+    int indexOfTable(final String tableKey)
+    {
+        final TableTab tab = tabsByKey.get(tableKey);
+        return tab == null ? -1 : tabFolder.indexOf(tab.item());
+    }
+
+    /**
+     * Returns the number of tabs that can move, which are the first ones: the tabs of the tables that only
+     * the DTD declares come after them.
+     *
+     * @return The number of tables that have an element in the source.
+     */
+    int movableTabCount()
+    {
+        return context.getDatasetDocument().getModel().getTablesWithElements().size();
+    }
+
+    /**
+     * Returns whether the user can drag the tab of a table: the page must be editable, and the table must
+     * have an element and another table with an element to move past.
+     *
+     * @param tableKey The key of the table.
+     * @return True when a drag of the tab can move the table.
+     */
+    boolean canDrag(final String tableKey)
+    {
+        final DatasetModel model = context.getDatasetDocument().getModel();
+        final boolean isMovable = model.getTablesWithElements().stream()
+                .anyMatch(table -> table.getKey().equals(tableKey));
+        return context.isEditable() && isMovable && movableTabCount() > 1;
+    }
+
+    /**
+     * Brings the model, and with it the tabs, in line with the text of the document.
+     *
+     * @return The model of the current text.
+     */
+    DatasetModel refreshedModel()
+    {
+        final DatasetDocument datasetDocument = context.getDatasetDocument();
+        datasetDocument.refresh();
+        return datasetDocument.getModel();
+    }
+
+    /**
+     * Moves a table whose tab the user dragged, unless the dataset changed after the drag started, as the
+     * tabs may have moved under the pointer by then. The edit checks this itself, because the validation of
+     * the editor's input, which comes before it, can reload the file.
+     *
+     * @param tableKey The key of the table to move.
+     * @param beforeTableKey The key of the table that it is to come directly before, or null to move it
+     *                       after every table that has an element.
+     * @param dragModel The dataset at the start of the drag.
+     */
+    void moveTable(final String tableKey, final String beforeTableKey, final DatasetModel dragModel)
+    {
+        context.executeEdit(() ->
+        {
+            if (!refreshedModel().equals(dragModel))
+            {
+                throw new DatasetEditException(Messages.TableTabs_datasetChanged);
+            }
+            context.getDatasetDocument().moveTable(tableKey, beforeTableKey);
+        });
     }
 
     void selectCell(final CellAddress address)

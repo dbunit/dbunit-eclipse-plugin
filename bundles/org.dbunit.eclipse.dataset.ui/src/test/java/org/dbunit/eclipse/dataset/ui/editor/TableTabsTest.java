@@ -812,6 +812,62 @@ class TableTabsTest
         return natTable;
     }
 
+    @Test
+    void testTableKeyOf_forTheTabsAndForNoTab_isTheKeyOfTheTabsTableOrNull()
+    {
+        tabs.reconcile(show(A_B_C));
+
+        assertThat(tabs.tableKeyOf(tabFolder.getItem(1))).as("The second tab shows B.").isEqualTo("B");
+        assertThat(tabs.tableKeyAt(2)).as("The third tab shows C.").isEqualTo("C");
+        assertThat(tabs.tableKeyOf(null)).as("No tab shows no table.").isNull();
+    }
+
+    @Test
+    void testIndexOfTable_afterItsTabMoved_isTheNewPlace()
+    {
+        tabs.reconcile(show(A_B_C));
+        tabs.reconcile(show(C_A_B));
+
+        assertThat(List.of(tabs.indexOfTable("C"), tabs.indexOfTable("B"), tabs.indexOfTable("GONE")))
+                .as("C is first now, B is last, and there is no other table.").containsExactly(0, 2, -1);
+    }
+
+    @Test
+    void testCanDrag_whenATableIsOnlyDeclared_isTrueForTheOthersOnly()
+    {
+        tabs.reconcile(show("<!DOCTYPE dataset [<!ELEMENT dataset (A*,B*,C*)><!ELEMENT A EMPTY>"
+                + "<!ELEMENT B EMPTY><!ELEMENT C EMPTY>]><dataset><A/><B/></dataset>"));
+
+        assertThat(tabTexts()).as("The table that only the DTD has must have a tab.")
+                .containsExactly("A", "B", "C");
+        assertThat(tabs.movableTabCount()).as("Only two tables have an element.").isEqualTo(2);
+        assertThat(List.of(tabs.canDrag("A"), tabs.canDrag("B"), tabs.canDrag("C"), tabs.canDrag("GONE")))
+                .as("Only a table with an element can move.").containsExactly(true, true, false, false);
+    }
+
+    @Test
+    void testMoveTable_whenTheDatasetIsTheOneOfTheDrag_movesTheTable()
+    {
+        final DatasetModel model = show(A_B_C);
+        tabs.reconcile(model);
+
+        tabs.moveTable("C", "A", model);
+
+        assertThat(document.get()).as("C must come before A.").isEqualTo(C_A_B);
+    }
+
+    @Test
+    void testMoveTable_whenTheDatasetChangedSinceTheDragStarted_movesNothing()
+    {
+        final DatasetModel model = show(A_B_C);
+        tabs.reconcile(model);
+        document.set(C_A_B);
+
+        tabs.moveTable("A", null, model);
+
+        assertThat(document.get()).as("The drag was for the tables of another text.").isEqualTo(C_A_B);
+    }
+
     private DatasetModel show(final String content)
     {
         document.set(content);

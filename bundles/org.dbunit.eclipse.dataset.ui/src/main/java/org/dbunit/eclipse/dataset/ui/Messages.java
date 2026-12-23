@@ -458,6 +458,11 @@ public final class Messages extends NLS
      */
     public static String RowMoveDragMode_datasetChanged;
 
+    /**
+     * The error for a drop of a dragged tab after the dataset changed during the drag, so nothing moved.
+     */
+    public static String TableTabs_datasetChanged;
+
     static
     {
         NLS.initializeMessages(BUNDLE_NAME, Messages.class);

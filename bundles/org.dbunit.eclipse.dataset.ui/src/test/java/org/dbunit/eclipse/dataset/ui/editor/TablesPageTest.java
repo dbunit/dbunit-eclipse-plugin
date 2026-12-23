@@ -275,6 +275,62 @@ class TablesPageTest
     }
 
     @Test
+    void testTablesPage_whenATabIsDragged_movesTheTableAsOneUndoStep() throws Exception
+    {
+        try (UiTestWorkspace workspace = new UiTestWorkspace())
+        {
+            final String text = "<dataset><A ID=\"1\"/><B ID=\"1\"/><C ID=\"1\"/></dataset>";
+            final IFile file = workspace.createFile("dataset.xml", text);
+            final FlatXmlDatasetEditor editor = (FlatXmlDatasetEditor) workspace.open(file);
+            final TablesPage tablesPage = editor.getTablesPage();
+            final Composite page = (Composite) tablesPage.getControl();
+            page.setSize(800, 600);
+            page.layout(true, true);
+            final CTabFolder tabFolder = tablesPage.getTabFolder();
+            final Rectangle tabOfA = tabFolder.getItem(0).getBounds();
+            final Rectangle tabOfC = tabFolder.getItem(2).getBounds();
+            final int y = tabOfA.y + tabOfA.height / 2;
+
+            sendMouseEvent(tabFolder, SWT.MouseDown, tabOfC.x + tabOfC.width / 2, y);
+            sendMouseEvent(tabFolder, SWT.DragDetect, tabOfC.x + tabOfC.width / 2, y);
+            sendMouseEvent(tabFolder, SWT.MouseMove, tabOfA.x + 2, y);
+            sendMouseEvent(tabFolder, SWT.MouseUp, tabOfA.x + 2, y);
+            UiTestWorkspace.processEvents();
+
+            assertThat(sourceDocument(editor).get()).as("C must be the first table of the file.")
+                    .isEqualTo("<dataset><C ID=\"1\"/><A ID=\"1\"/><B ID=\"1\"/></dataset>");
+            assertThat(tabTexts(tabFolder)).as("The tabs must follow the file.")
+                    .containsExactly("C", "A", "B");
+            assertThat(tabFolder.getSelection().getText()).as("The dragged tab must stay selected.")
+                    .isEqualTo("C");
+            assertThat(editor.isDirty()).as("A move is a change to save.").isTrue();
+
+            tablesPage.getGlobalActionHandler(ActionFactory.UNDO.getId()).run();
+            UiTestWorkspace.processEvents();
+
+            assertThat(sourceDocument(editor).get()).as("One undo must take the whole move back.")
+                    .isEqualTo(text);
+            assertThat(tabTexts(tabFolder)).as("The tabs must follow the undo.")
+                    .containsExactly("A", "B", "C");
+        }
+    }
+
+    private static void sendMouseEvent(final CTabFolder tabFolder, final int type, final int x, final int y)
+    {
+        final Event event = new Event();
+        event.x = x;
+        event.y = y;
+        event.button = type == SWT.MouseMove ? 0 : 1;
+        event.stateMask = type == SWT.MouseDown ? SWT.NONE : SWT.BUTTON1;
+        tabFolder.notifyListeners(type, event);
+    }
+
+    private static List<String> tabTexts(final CTabFolder tabFolder)
+    {
+        return Arrays.stream(tabFolder.getItems()).map(CTabItem::getText).toList();
+    }
+
+    @Test
     void testTablesPage_whenAnUndoBringsATableBack_keepsTheSelection() throws Exception
     {
         try (UiTestWorkspace workspace = new UiTestWorkspace())
