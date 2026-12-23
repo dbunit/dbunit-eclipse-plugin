@@ -30,6 +30,12 @@ link:building.html[Building] covers the command-line build, and link:releasing.h
 . Open `releng/org.dbunit.eclipse.target/latest.target` and click *Set as Active Target Platform*.
 . Run or debug with *Run As > Eclipse Application* from the `org.dbunit.eclipse.dataset.ui` project.
 
+== Working with Claude Code
+
+`.claude/settings.json` enables the https://github.com/dbunit/dbunit-claude-plugin[dbUnit Claude Code plugin],
+which holds the skills and agents that all dbUnit repositories share.
+Claude Code does not install it from there, so https://github.com/dbunit/dbunit-claude-plugin#install[install it once on each computer].
+
 == Checking Performance
 
 `releng/perf/GenerateLargeDataset.java` writes a large dataset with five tables in a given dbUnit dataset format,
