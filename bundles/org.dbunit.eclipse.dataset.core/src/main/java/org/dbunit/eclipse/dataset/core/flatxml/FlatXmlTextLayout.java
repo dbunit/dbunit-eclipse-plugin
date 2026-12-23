@@ -38,6 +38,8 @@ final class FlatXmlTextLayout
 
     private static final String COMMENT_END = "-->";
 
+    private static final String END_TAG_START = "</";
+
     private final String text;
 
     private final String lineDelimiter;
@@ -129,16 +131,19 @@ final class FlatXmlTextLayout
     /**
      * Returns where new lines that go after an element start: behind the comments that follow the element on
      * its line, which belong to it. A comment that something else follows on the line, such as another
-     * element, may belong to that instead, so then the new lines go right after the element.
+     * element, may belong to that instead, so then the new lines go right after the element. A comment cannot
+     * belong to the end tag of the root, so one before the end tag belongs to the element.
      *
      * @param element The element.
-     * @return The end of the last comment when only whitespace and comments follow the element on its line;
-     *         otherwise the end of the element.
+     * @return The end of the last comment when only whitespace and comments follow the element on its line,
+     *         up to the end of the line or an end tag; otherwise the end of the element.
      */
     int endIncludingTrailingComments(final FlatXmlElement element)
     {
         final int commentsEnd = endOfCommentsAfter(element.endOffset());
-        return lineEndWhenOnlyWhitespaceFollows(commentsEnd) < 0 ? element.endOffset() : commentsEnd;
+        final boolean lineEndFollows = lineEndWhenOnlyWhitespaceFollows(commentsEnd) >= 0;
+        final boolean endTagFollows = text.startsWith(END_TAG_START, endOfWhitespaceOnLine(commentsEnd));
+        return lineEndFollows || endTagFollows ? commentsEnd : element.endOffset();
     }
 
     /**

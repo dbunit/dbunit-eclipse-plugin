@@ -154,6 +154,15 @@ class RowEditsTest
     }
 
     @Test
+    void testDuplicateEdits_whenTheEndTagFollowsTheCommentOnTheLine_insertsTheCopyAfterTheComment()
+            throws Exception
+    {
+        assertThat(duplicated("<dataset><USERS ID=\"1\"/> <!-- parent --></dataset>", 0))
+                .as("The comment must stay behind its row.")
+                .isEqualTo("<dataset><USERS ID=\"1\"/> <!-- parent -->\n<USERS ID=\"1\"/></dataset>");
+    }
+
+    @Test
     void testDuplicateEdits_whenTheRowsAreNotInOrder_copiesThemInRowOrder() throws Exception
     {
         assertThat(duplicated(TEXT, 2, 0)).as("The selection is sorted first.")
