@@ -35,6 +35,10 @@ import org.junit.jupiter.api.Test;
  */
 class DragGestureTest
 {
+    private static final int LEFT_BUTTON = 1;
+
+    private static final int RIGHT_BUTTON = 3;
+
     private static final int START = 100;
 
     private static final int WITHIN_THE_CLICK_RADIUS = START + 5;
@@ -63,8 +67,14 @@ class DragGestureTest
 
     private MouseEvent mouseAt(final int x)
     {
+        return mouseAt(x, LEFT_BUTTON);
+    }
+
+    private MouseEvent mouseAt(final int x, final int button)
+    {
         final Event event = new Event();
         event.widget = shell;
+        event.button = button;
         event.x = x;
         event.y = START;
         return new MouseEvent(event);
@@ -112,5 +122,14 @@ class DragGestureTest
 
         assertThat(gesture.isDrop(press)).as("NatTable ends a cancelled drag with the event of the press.")
                 .isFalse();
+    }
+
+    @Test
+    void testIsDrop_whenAnotherButtonIsReleased_returnsFalse()
+    {
+        gesture.moveTo(mouseAt(FAR_AWAY));
+
+        assertThat(gesture.isDrop(mouseAt(FAR_AWAY, RIGHT_BUTTON)))
+                .as("Only the left button drags, so only its release drops.").isFalse();
     }
 }

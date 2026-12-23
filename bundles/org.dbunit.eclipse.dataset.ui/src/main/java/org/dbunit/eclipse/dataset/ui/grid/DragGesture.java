@@ -32,6 +32,8 @@ import org.eclipse.swt.events.MouseEvent;
  */
 final class DragGesture
 {
+    private static final int LEFT_BUTTON = 1;
+
     private MouseEvent press;
 
     private boolean leftThePress;
@@ -68,9 +70,10 @@ final class DragGesture
     }
 
     /**
-     * Returns whether a release drops what the user drags: the pointer must have left the place of the press
-     * since then. NatTable passes the event of the press itself when the user presses Escape or the grid
-     * loses the focus, which cancels the drag.
+     * Returns whether a release drops what the user drags: it must release the left button, which drags, and
+     * the pointer must have left the place of the press since then. NatTable ends the drag at the release of
+     * any button, and the release of another one cancels it. NatTable passes the event of the press itself
+     * when the user presses Escape or the grid loses the focus, which cancels the drag too.
      *
      * @param release The event of the release.
      * @return True when the release is a drop.
@@ -78,6 +81,6 @@ final class DragGesture
     boolean isDrop(final MouseEvent release)
     {
         moveTo(release);
-        return leftThePress && !release.equals(press);
+        return leftThePress && release.button == LEFT_BUTTON && !release.equals(press);
     }
 }
