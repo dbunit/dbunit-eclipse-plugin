@@ -270,7 +270,8 @@ Every element of the table moves, in its order, as one undo step:
 to just after the last element that comes before the table's new place,
 or to the start of the dataset when the table becomes the first one.
 A table whose elements were in several places of the file ends up in one place.
-Comments and other text between the elements stay where they are.
+A comment that follows an element at the end of its line moves with the element;
+other comments and text between the elements stay where they are.
 A table that exists only in the DTD cannot move, since dbUnit always puts such tables after the tables of the file,
 and the editor does not reorder the DTD, which dbUnit does not require.
 *Delete Table* removes every element of the table, after asking for confirmation.

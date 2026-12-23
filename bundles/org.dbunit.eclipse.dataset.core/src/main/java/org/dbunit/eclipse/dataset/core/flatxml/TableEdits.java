@@ -124,8 +124,8 @@ final class TableEdits
      * Plans moving a table so that it comes directly before another table: an insertion of a copy of each of
      * its elements, in their order, directly after the last element of another table that comes before the
      * new place, or after the start tag of the root when there is none, then the deletion of each element,
-     * which goes with its line when it is alone on it. The insertion is first, because it may start where a
-     * deletion starts.
+     * which goes with its line when it is alone on it. The comments that follow an element on its line belong
+     * to it and go with it. The insertion is first, because it may start where a deletion starts.
      *
      * @param tableKey The key of the table.
      * @param table The table.
@@ -157,7 +157,10 @@ final class TableEdits
         final List<FlatXmlElement> elements = index.getAllElementsInOrder(tableKey);
         final List<TextEdit> edits = new ArrayList<>();
         edits.add(insertionAfter(anchor, elements));
-        edits.addAll(deletionsOf(elements));
+        for (final FlatXmlElement element : elements)
+        {
+            edits.add(deletionOf(layout.lineExtentIncludingTrailingComments(element)));
+        }
         return edits;
     }
 
@@ -253,13 +256,17 @@ final class TableEdits
         return lines.toString();
     }
 
+    /**
+     * Returns the text of an element and of the comments that belong to it.
+     */
     private String textOf(final FlatXmlElement element)
     {
-        return index.getText().substring(element.offset(), element.endOffset());
+        return index.getText().substring(element.offset(), layout.endIncludingTrailingComments(element));
     }
 
     /**
-     * Plans deleting a table: each of its elements goes with its line when it is alone on it.
+     * Plans deleting a table: each of its elements goes with its line when it is alone on it. The comments
+     * that follow an element stay, so that no text that the user wrote gets lost.
      *
      * @param tableKey The key of the table.
      * @param table The table.
@@ -274,18 +281,17 @@ final class TableEdits
                     NLS.bind(Messages.Edit_deleteTableIsDeclaredOnly, table.getName()));
         }
 
-        return deletionsOf(index.getAllElementsInOrder(tableKey));
-    }
-
-    private List<TextEdit> deletionsOf(final List<FlatXmlElement> elements)
-    {
         final List<TextEdit> edits = new ArrayList<>();
-        for (final FlatXmlElement element : elements)
+        for (final FlatXmlElement element : index.getAllElementsInOrder(tableKey))
         {
-            final IRegion region = layout.lineExtent(element);
-            edits.add(new DeleteEdit(region.getOffset(), region.getLength()));
+            edits.add(deletionOf(layout.lineExtent(element)));
         }
         return edits;
+    }
+
+    private static TextEdit deletionOf(final IRegion region)
+    {
+        return new DeleteEdit(region.getOffset(), region.getLength());
     }
 
     private void requireValidTableName(final String tableName)

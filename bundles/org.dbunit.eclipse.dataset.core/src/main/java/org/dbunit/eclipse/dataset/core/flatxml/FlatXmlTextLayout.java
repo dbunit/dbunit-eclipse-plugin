@@ -90,15 +90,29 @@ final class FlatXmlTextLayout
      */
     IRegion lineExtent(final FlatXmlElement element)
     {
-        final int lineStart = lineStartWhenOnlyWhitespacePrecedes(element.offset());
-        if (lineStart < 0)
+        return lineExtent(element.offset(), element.endOffset());
+    }
+
+    /**
+     * Returns the range to remove so that moving an element, together with the comments that belong to it,
+     * leaves no blank line behind.
+     *
+     * @return The whole line, including its delimiter, when only whitespace precedes the element on its
+     *         line and only whitespace follows the element and its comments there; otherwise the element and
+     *         its comments alone.
+     */
+    IRegion lineExtentIncludingTrailingComments(final FlatXmlElement element)
+    {
+        return lineExtent(element.offset(), endIncludingTrailingComments(element));
+    }
+
+    private IRegion lineExtent(final int start, final int end)
+    {
+        final int lineStart = lineStartWhenOnlyWhitespacePrecedes(start);
+        final int lineEnd = lineEndWhenOnlyWhitespaceFollows(end);
+        if (lineStart < 0 || lineEnd < 0)
         {
-            return elementRegion(element);
-        }
-        final int lineEnd = lineEndWhenOnlyWhitespaceFollows(element.endOffset());
-        if (lineEnd < 0)
-        {
-            return elementRegion(element);
+            return new Region(start, end - start);
         }
         final int delimiterEnd = lineEnd + delimiterLengthAt(lineEnd);
         return new Region(lineStart, delimiterEnd - lineStart);
@@ -181,11 +195,6 @@ final class FlatXmlTextLayout
             return new InsertEdit(lineStart, childIndentation + childrenText + delimiter);
         }
         return new InsertEdit(root.endTagOffset(), delimiter + childIndentation + childrenText + delimiter);
-    }
-
-    private static IRegion elementRegion(final FlatXmlElement element)
-    {
-        return new Region(element.offset(), element.endOffset() - element.offset());
     }
 
     private String leadingWhitespaceOf(final int offset)
