@@ -540,6 +540,26 @@ class DatasetGridTest
     }
 
     @Test
+    void testTableChanged_whenColumnsAreMoved_keepsTheWidthOfEachColumn()
+    {
+        final FlatXmlDatasetDocument datasetDocument =
+                create("<dataset><USERS ID=\"1\" NAME=\"Alice\"/></dataset>");
+        final DatasetGrid grid = new DatasetGrid(shell, new TestContext(datasetDocument), "USERS");
+        grid.tableChanged(datasetDocument.getModel().findTable("USERS").orElseThrow());
+        final SelectionLayer bodyLayer = grid.getSelectionLayer();
+        bodyLayer.doCommand(new ColumnResizeCommand(bodyLayer, 0, USER_COLUMN_WIDTH, true));
+        final int idWidth = bodyLayer.getColumnWidthByPosition(0);
+        final int nameWidth = bodyLayer.getColumnWidthByPosition(1);
+
+        datasetDocument.moveColumns("USERS", 0, 1, 2);
+        grid.tableChanged(datasetDocument.getModel().findTable("USERS").orElseThrow());
+
+        assertThat(List.of(bodyLayer.getColumnWidthByPosition(0), bodyLayer.getColumnWidthByPosition(1)))
+                .as("The width must follow each column to its new place.")
+                .containsExactly(nameWidth, idWidth);
+    }
+
+    @Test
     void testTableChanged_whenAValueHasALineBreak_givesItsColumnAWidthThatFitsTheTextTheGridPaints()
     {
         final FlatXmlDatasetDocument datasetDocument =

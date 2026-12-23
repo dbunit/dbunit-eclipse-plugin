@@ -45,6 +45,7 @@ import org.eclipse.nebula.widgets.nattable.grid.layer.GridLayer;
 import org.eclipse.nebula.widgets.nattable.grid.layer.RowHeaderLayer;
 import org.eclipse.nebula.widgets.nattable.layer.DataLayer;
 import org.eclipse.nebula.widgets.nattable.layer.LabelStack;
+import org.eclipse.nebula.widgets.nattable.layer.LayerUtil;
 import org.eclipse.nebula.widgets.nattable.layer.cell.ILayerCell;
 import org.eclipse.nebula.widgets.nattable.selection.SelectionLayer;
 import org.eclipse.nebula.widgets.nattable.selection.command.SelectAllCommand;
@@ -138,6 +139,7 @@ public final class DatasetGrid
         natTable.addConfiguration(new DefaultNatTableStyleConfiguration());
         natTable.addConfiguration(new GridEditConfiguration(context, dialogEditor, bodyDisplayConverter));
         natTable.addConfiguration(new SpreadsheetEditBindings(selectionLayer));
+        natTable.addConfiguration(new ColumnMoveBindings(new ColumnMoveDragMode(this)));
         natTable.addConfiguration(new GridStyleConfiguration());
         natTable.configure();
         darkTheme = context.isDarkTheme();
@@ -401,6 +403,28 @@ public final class DatasetGrid
         selectionLayer
                 .doCommand(new SelectRegionCommand(selectionLayer, column, row, width, height, false, false));
         natTable.doCommand(new ShowCellInViewportCommand(column, row));
+    }
+
+    /**
+     * Selects a block of whole columns without scrolling, and puts the selection anchor in the block's
+     * first column at the first visible row, so that the next move with the keyboard starts from what the
+     * user sees. It does nothing in a table without rows.
+     *
+     * @param firstColumnIndex The index of the block's first column.
+     * @param columnCount The number of columns in the block.
+     */
+    void selectColumns(final int firstColumnIndex, final int columnCount)
+    {
+        final int rowCount = bodyDataProvider.getRowCount();
+        if (rowCount == 0)
+        {
+            return;
+        }
+        // The column header is the grid's row 0.
+        final int firstVisibleRow = LayerUtil.convertRowPosition(natTable, 1, selectionLayer);
+        selectionLayer.doCommand(new SelectRegionCommand(selectionLayer, firstColumnIndex, 0, columnCount,
+                rowCount, false, false));
+        selectionLayer.moveSelectionAnchor(firstColumnIndex, Math.max(0, firstVisibleRow));
     }
 
     private static int clamp(final int index, final int count)

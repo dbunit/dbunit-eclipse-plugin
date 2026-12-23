@@ -206,6 +206,17 @@ renaming a declared column with no rows yet is rejected, since there is nothing 
 When a row spells a column in two ways, such as `NAME` and `name`, *Delete Column* removes both attributes,
 but *Rename Column* and editing a cell of that column are rejected for the row,
 because both attributes would get the same name or the same value; remove one of the two on the Source page first.
++
+Drag a column header to move the column, or drag one of several adjacent selected columns to move them together.
+A line between two headers shows where they will go.
+The move reorders the attributes of the rows, as one undo step.
+The editor keeps the order that dbUnit reads, so not every column can go everywhere.
+The columns that the DTD declares keep the order of the DTD, so change it there.
+The other columns are in the order in which the rows first have them,
+so a column can move only among the columns that the same row is the first to have,
+which is every column when the first row has them all.
+A pending column stays after the columns that rows have.
+When the columns cannot go where you drop them, the status line says why.
 
 Tables::
 *Add Table* asks for the table name and, optionally, comma-separated column names,
@@ -507,6 +518,7 @@ With the mouse, click to select a cell, Shift+click to extend the selection, Ctr
 and drag to select a range.
 Click a row number or a column header to select the row or column.
 Drag a column header's border to resize the column, or double-click it to fit the column to its values.
+Drag a column header itself to move the column, or the selected columns.
 Right-click for the commands that apply to what you clicked.
 
 [[limitations]]
@@ -516,7 +528,8 @@ Right-click for the commands that apply to what you clicked.
 Eclipse takes a file whose first table element is `<table name="...">` with no other attribute for that format
 and does not open it in this editor by default; choose *Open With* to open it anyway.
 * The grid never sorts or filters rows, because their order matters to dbUnit.
-* Columns and tables cannot be reordered in the grid; reorder them on the Source page.
+* The grid cannot reorder tables, or columns that a DTD declares; reorder the tables on the Source page,
+and the columns in the DTD.
 * The Tables page has no find or replace across cells; use the Source page's Find/Replace instead.
 * Problems appear in the editor only, not in the Problems view.
 * The editor does not connect to databases.
