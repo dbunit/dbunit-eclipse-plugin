@@ -134,6 +134,16 @@ public final class Messages extends NLS
     public static String Action_deleteColumn;
 
     /**
+     * The label of the Move Columns Left command in menus.
+     */
+    public static String Action_moveColumnsLeft;
+
+    /**
+     * The label of the Move Columns Right command in menus.
+     */
+    public static String Action_moveColumnsRight;
+
+    /**
      * The label of the Add Table command in menus and on the toolbar.
      */
     public static String Action_addTable;

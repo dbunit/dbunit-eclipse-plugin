@@ -155,6 +155,17 @@ public record GridSelection(String tableKey, int rowCount, int columnCount, int 
     }
 
     /**
+     * Returns whether the selected columns form one contiguous block, with no gaps.
+     *
+     * @return True when at least one column is selected and the selected column indexes have no gaps.
+     * @since 1.1.0
+     */
+    public boolean isContiguousColumnSelection()
+    {
+        return !columnIndexes.isEmpty() && columnSpan() == columnIndexes.size();
+    }
+
+    /**
      * Returns whether more than one cell is selected. A selected row holds a selected cell, and so does a
      * selected column, so this is so exactly when the selection spans several rows or several columns, which
      * the snapshot knows without a list of the selected cells.

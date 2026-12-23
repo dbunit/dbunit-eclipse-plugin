@@ -45,6 +45,7 @@ import org.eclipse.nebula.widgets.nattable.edit.editor.ICellEditor;
 import org.eclipse.nebula.widgets.nattable.grid.GridRegion;
 import org.eclipse.nebula.widgets.nattable.layer.FixedScalingDpiConverter;
 import org.eclipse.nebula.widgets.nattable.layer.LabelStack;
+import org.eclipse.nebula.widgets.nattable.layer.LayerUtil;
 import org.eclipse.nebula.widgets.nattable.layer.cell.CellDisplayConversionUtils;
 import org.eclipse.nebula.widgets.nattable.layer.cell.ILayerCell;
 import org.eclipse.nebula.widgets.nattable.layer.command.ConfigureScalingCommand;
@@ -595,6 +596,53 @@ class DatasetGridTest
     }
 
     @Test
+    void testSelectAndShowColumns_ofAColumnOutOfSight_scrollsSidewaysOnly()
+    {
+        final StringBuilder row = new StringBuilder("<USERS");
+        for (int column = 0; column < 40; column++)
+        {
+            row.append(" COLUMN_").append(column).append("=\"1\"");
+        }
+        final FlatXmlDatasetDocument datasetDocument =
+                create("<dataset>" + row.append("/>").toString().repeat(100) + "</dataset>");
+        final DatasetGrid grid = new DatasetGrid(shell, new TestContext(datasetDocument), "USERS");
+        grid.tableChanged(datasetDocument.getModel().findTable("USERS").orElseThrow());
+        shell.layout();
+        processEvents();
+        final SelectionLayer selectionLayer = grid.getSelectionLayer();
+        final NatTable natTable = grid.getNatTable();
+        grid.selectCell(0, 90);
+        final int firstVisibleRow = LayerUtil.convertRowPosition(natTable, 1, selectionLayer);
+        assertThat(firstVisibleRow).as("The grid must be scrolled down.").isPositive();
+
+        grid.selectAndShowColumns(35, 2);
+
+        final List<Integer> visibleColumns = new ArrayList<>();
+        for (int position = 1; position < natTable.getColumnCount(); position++)
+        {
+            visibleColumns.add(natTable.getColumnIndexByPosition(position));
+        }
+        assertThat(selectionLayer.getFullySelectedColumnPositions()).as("Both columns must be selected.")
+                .containsExactlyInAnyOrder(35, 36);
+        assertThat(visibleColumns).as("The first of the columns must be in view.").contains(35);
+        assertThat(LayerUtil.convertRowPosition(natTable, 1, selectionLayer))
+                .as("The rows in view must stay in view.").isEqualTo(firstVisibleRow);
+    }
+
+    @Test
+    void testSelectAndShowColumns_inATableWithoutRows_selectsNothing()
+    {
+        final FlatXmlDatasetDocument datasetDocument = create("<dataset><USERS/></dataset>");
+        datasetDocument.addColumn("USERS", "ID");
+        final DatasetGrid grid = new DatasetGrid(shell, new TestContext(datasetDocument), "USERS");
+        grid.tableChanged(datasetDocument.getModel().findTable("USERS").orElseThrow());
+
+        grid.selectAndShowColumns(0, 1);
+
+        assertThat(selectedCells(grid)).as("A table without rows has no cell to select.").isEmpty();
+    }
+
+    @Test
     void testSelectCell_inARowBelowTheVisibleRows_scrollsItIntoView()
     {
         final StringBuilder text = new StringBuilder("<dataset>");
@@ -742,6 +790,11 @@ class DatasetGridTest
         @Override
         public void selectRegion(final int firstColumnIndex, final int firstRowIndex, final int columnCount,
                 final int rowCount)
+        {
+        }
+
+        @Override
+        public void selectColumns(final int firstColumnIndex, final int columnCount)
         {
         }
 

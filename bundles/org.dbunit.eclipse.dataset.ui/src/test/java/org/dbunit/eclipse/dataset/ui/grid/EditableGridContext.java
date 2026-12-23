@@ -129,6 +129,11 @@ final class EditableGridContext implements DatasetGridContext
     }
 
     @Override
+    public void selectColumns(final int firstColumnIndex, final int columnCount)
+    {
+    }
+
+    @Override
     public Shell getShell()
     {
         return null;

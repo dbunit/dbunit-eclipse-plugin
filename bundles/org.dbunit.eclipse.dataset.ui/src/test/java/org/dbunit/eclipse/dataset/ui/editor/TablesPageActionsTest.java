@@ -87,7 +87,8 @@ class TablesPageActionsTest
             DatasetCommandIds.INSERT_ROW_BELOW, DatasetCommandIds.DELETE_ROWS,
             DatasetCommandIds.DUPLICATE_ROWS, DatasetCommandIds.MOVE_ROWS_UP,
             DatasetCommandIds.MOVE_ROWS_DOWN, DatasetCommandIds.ADD_COLUMN, DatasetCommandIds.RENAME_COLUMN,
-            DatasetCommandIds.DELETE_COLUMN,
+            DatasetCommandIds.DELETE_COLUMN, DatasetCommandIds.MOVE_COLUMNS_LEFT,
+            DatasetCommandIds.MOVE_COLUMNS_RIGHT,
             DatasetCommandIds.ADD_TABLE, DatasetCommandIds.RENAME_TABLE, DatasetCommandIds.DELETE_TABLE,
             DatasetCommandIds.SET_NULL, DatasetCommandIds.SET_EMPTY_STRING, DatasetCommandIds.FILL_DOWN,
             DatasetCommandIds.EDIT_CELL_IN_DIALOG, DatasetCommandIds.SHOW_IN_SOURCE);
@@ -195,8 +196,9 @@ class TablesPageActionsTest
         assertThat(actionNames(menu.getItems())).as("The body's menu must offer the cell actions in order.")
                 .containsExactly("CutAction", "CopyAction", "PasteAction", "InsertRowAboveAction",
                         "InsertRowBelowAction", "DuplicateRowsAction", "DeleteRowsAction", "MoveRowsUpAction",
-                        "MoveRowsDownAction", "SetNullAction", "SetEmptyStringAction", "FillDownAction",
-                        "EditCellInDialogAction", "ShowInSourceAction");
+                        "MoveRowsDownAction", "MoveColumnsLeftAction", "MoveColumnsRightAction",
+                        "SetNullAction", "SetEmptyStringAction", "FillDownAction", "EditCellInDialogAction",
+                        "ShowInSourceAction");
     }
 
     @Test
@@ -221,7 +223,8 @@ class TablesPageActionsTest
 
         assertThat(actionNames(menu.getItems()))
                 .as("The column header's menu must offer the column actions in order.")
-                .containsExactly("AddColumnAction", "RenameColumnAction", "DeleteColumnAction");
+                .containsExactly("AddColumnAction", "RenameColumnAction", "DeleteColumnAction",
+                        "MoveColumnsLeftAction", "MoveColumnsRightAction");
     }
 
     @Test

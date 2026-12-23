@@ -78,6 +78,20 @@ public final class DatasetCommandIds
     public static final String DELETE_COLUMN = PREFIX + "deleteColumn";
 
     /**
+     * Moves the selected columns to the left by one position.
+     *
+     * @since 1.1.0
+     */
+    public static final String MOVE_COLUMNS_LEFT = PREFIX + "moveColumnsLeft";
+
+    /**
+     * Moves the selected columns to the right by one position.
+     *
+     * @since 1.1.0
+     */
+    public static final String MOVE_COLUMNS_RIGHT = PREFIX + "moveColumnsRight";
+
+    /**
      * Appends a new table.
      */
     public static final String ADD_TABLE = PREFIX + "addTable";

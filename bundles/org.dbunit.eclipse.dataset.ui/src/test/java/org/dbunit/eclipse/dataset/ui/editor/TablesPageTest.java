@@ -861,6 +861,29 @@ class TablesPageTest
     }
 
     @Test
+    void testMoveColumnsRight_throughItsCommand_keepsTheMovedColumnSelected() throws Exception
+    {
+        try (UiTestWorkspace workspace = new UiTestWorkspace())
+        {
+            final IFile file = workspace.createFile("dataset.xml",
+                    "<dataset><T A=\"1\" B=\"2\" C=\"3\"/><T A=\"4\" B=\"5\" C=\"6\"/></dataset>");
+            final FlatXmlDatasetEditor editor = (FlatXmlDatasetEditor) workspace.open(file);
+            final TablesPage tablesPage = editor.getTablesPage();
+            final IHandlerService handlerService =
+                    editor.getEditorSite().getService(IHandlerService.class);
+            tablesPage.selectRegion(0, 0, 1, 2);
+
+            handlerService.executeCommand(DatasetCommandIds.MOVE_COLUMNS_RIGHT, null);
+
+            assertThat(sourceDocument(editor).get()).as("A must move past B in both rows.").isEqualTo(
+                    "<dataset><T B=\"2\" A=\"1\" C=\"3\"/><T B=\"5\" A=\"4\" C=\"6\"/></dataset>");
+            assertThat(tablesPage.getSelection())
+                    .as("Move Columns Right must keep the moved column selected, so that it can move again.")
+                    .isEqualTo(new GridSelection("T", 2, 3, 1, 0, List.of(0, 1), List.of(1), false));
+        }
+    }
+
+    @Test
     void testGlobalActionHandler_undoAfterAGridEdit_restoresTheTextAndRedoReappliesIt() throws Exception
     {
         try (UiTestWorkspace workspace = new UiTestWorkspace())

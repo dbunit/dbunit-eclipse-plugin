@@ -157,6 +157,11 @@ abstract class GridActionFixture
 
         Rectangle selectedRegion;
 
+        /**
+         * The first index and the number of the whole columns that an action selected, or null.
+         */
+        Point selectedColumns;
+
         TestContext(final DatasetDocument datasetDocument, final String tableKey)
         {
             this.datasetDocument = datasetDocument;
@@ -242,6 +247,12 @@ abstract class GridActionFixture
                 final int rowCount)
         {
             selectedRegion = new Rectangle(firstColumnIndex, firstRowIndex, columnCount, rowCount);
+        }
+
+        @Override
+        public void selectColumns(final int firstColumnIndex, final int columnCount)
+        {
+            selectedColumns = new Point(firstColumnIndex, columnCount);
         }
 
         @Override

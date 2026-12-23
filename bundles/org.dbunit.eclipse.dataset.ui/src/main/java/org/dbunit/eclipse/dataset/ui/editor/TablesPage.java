@@ -340,6 +340,12 @@ final class TablesPage implements DatasetGridContext
     }
 
     @Override
+    public void selectColumns(final int firstColumnIndex, final int columnCount)
+    {
+        activeGrid.selectColumns(firstColumnIndex, columnCount);
+    }
+
+    @Override
     public Shell getShell()
     {
         return services.getShell();
