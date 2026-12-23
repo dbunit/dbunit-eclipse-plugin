@@ -1312,6 +1312,24 @@ class DatasetGridTest
         }
 
         @Test
+        void testCellEdit_thatChangesTheColumnOrder_reportsNoCancelledEdit()
+        {
+            final IDocument document = new Document("<dataset><USERS ID=\"1\"/>"
+                    + "<USERS ID=\"2\" NAME=\"Bob\"/><USERS ID=\"3\" CITY=\"Rome\"/></dataset>");
+            final FlatXmlDatasetDocument datasetDocument = create(document);
+            final EditableGridContext context = new EditableGridContext(datasetDocument);
+            final DatasetGrid grid = openGridThatFollows(datasetDocument, "USERS", context);
+
+            typeInto(grid, 2, 0, 'x');
+
+            assertThat(document.get()).as("The edit must put CITY into the first row.")
+                    .contains("<USERS ID=\"1\" CITY=\"x\"/>");
+            assertThat(context.lastStatusMessage)
+                    .as("The grid saved the value, so no message may report a cancelled edit.").isNull();
+            assertThat(grid.getNatTable().getActiveCellEditor()).as("The editor must be closed.").isNull();
+        }
+
+        @Test
         void testTableChanged_whenNoCellIsBeingEdited_leavesTheStatusLineAlone()
         {
             final IDocument document = new Document(FOUR_USERS);
@@ -1555,6 +1573,18 @@ class DatasetGridTest
         }
 
         /**
+         * Types a character over the value of a cell, and saves it.
+         */
+        private static void typeInto(final DatasetGrid grid, final int columnIndex, final int rowIndex,
+                final char character)
+        {
+            final NatTable natTable = grid.getNatTable();
+            grid.selectCell(columnIndex, rowIndex);
+            natTable.doCommand(new EditSelectionCommand(natTable, natTable.getConfigRegistry(), character));
+            grid.commitActiveCellEditor();
+        }
+
+        /**
          * Replaces the document's text as a reload from disk does, then refreshes the model and the grid as
          * the Tables page does after a text change.
          */
@@ -1591,6 +1621,18 @@ class DatasetGridTest
             {
                 // Let NatTable lay out before the test edits its cells.
             }
+            return grid;
+        }
+
+        /**
+         * Opens a grid that refreshes after every change of its table, as a grid of the Tables page does.
+         */
+        private DatasetGrid openGridThatFollows(final FlatXmlDatasetDocument datasetDocument,
+                final String tableKey, final EditableGridContext context)
+        {
+            final DatasetGrid grid = openGrid(datasetDocument, tableKey, context);
+            datasetDocument
+                    .addModelListener(event -> grid.tableChanged(datasetDocument.requireTable(tableKey)));
             return grid;
         }
 
