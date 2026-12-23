@@ -18,6 +18,7 @@ target
 .aider*
 !.aider.conf.yml
 !.aiderignore
+.claude/settings.local.json
 .jackknife
 
 # Eclipse runtime workbench and launch artifacts
