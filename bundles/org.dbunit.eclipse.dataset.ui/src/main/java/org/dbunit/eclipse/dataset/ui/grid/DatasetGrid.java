@@ -57,6 +57,7 @@ import org.eclipse.nebula.widgets.nattable.style.theme.ThemeConfiguration;
 import org.eclipse.nebula.widgets.nattable.viewport.ViewportLayer;
 import org.eclipse.nebula.widgets.nattable.viewport.command.ShowCellInViewportCommand;
 import org.eclipse.nebula.widgets.nattable.viewport.command.ShowColumnInViewportCommand;
+import org.eclipse.nebula.widgets.nattable.viewport.command.ShowRowInViewportCommand;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.events.MenuDetectEvent;
 import org.eclipse.swt.graphics.Point;
@@ -463,6 +464,20 @@ public final class DatasetGrid
         selectionLayer.doCommand(new SelectRegionCommand(selectionLayer, 0, firstRowIndex, columnCount,
                 rowCount, false, false));
         selectionLayer.moveSelectionAnchor(Math.max(0, firstVisibleColumn), firstRowIndex);
+    }
+
+    /**
+     * Selects a block of whole rows, and scrolls the block's first row into view. The columns do not
+     * scroll. It does nothing in a table without rows or columns.
+     *
+     * @param firstRowIndex The index of the block's first row.
+     * @param rowCount The number of rows in the block.
+     * @since 1.1.0
+     */
+    public void selectAndShowRows(final int firstRowIndex, final int rowCount)
+    {
+        selectRows(firstRowIndex, rowCount);
+        natTable.doCommand(new ShowRowInViewportCommand(firstRowIndex));
     }
 
     /**

@@ -113,6 +113,12 @@ final class StubGridContext implements DatasetGridContext
     }
 
     @Override
+    public void selectRows(final int firstRowIndex, final int rowCount)
+    {
+        // The stub has no selection.
+    }
+
+    @Override
     public Shell getShell()
     {
         return null;

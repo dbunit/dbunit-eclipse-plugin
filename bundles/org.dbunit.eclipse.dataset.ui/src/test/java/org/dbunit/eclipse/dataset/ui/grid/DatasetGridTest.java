@@ -643,6 +643,53 @@ class DatasetGridTest
     }
 
     @Test
+    void testSelectAndShowRows_ofARowOutOfSight_scrollsDownOnly()
+    {
+        final StringBuilder row = new StringBuilder("<USERS");
+        for (int column = 0; column < 40; column++)
+        {
+            row.append(" COLUMN_").append(column).append("=\"1\"");
+        }
+        final FlatXmlDatasetDocument datasetDocument =
+                create("<dataset>" + row.append("/>").toString().repeat(100) + "</dataset>");
+        final DatasetGrid grid = new DatasetGrid(shell, new TestContext(datasetDocument), "USERS");
+        grid.tableChanged(datasetDocument.getModel().findTable("USERS").orElseThrow());
+        shell.layout();
+        processEvents();
+        final SelectionLayer selectionLayer = grid.getSelectionLayer();
+        final NatTable natTable = grid.getNatTable();
+        grid.selectCell(35, 0);
+        final int firstVisibleColumn = LayerUtil.convertColumnPosition(natTable, 1, selectionLayer);
+        assertThat(firstVisibleColumn).as("The grid must be scrolled right.").isPositive();
+
+        grid.selectAndShowRows(90, 2);
+
+        final List<Integer> visibleRows = new ArrayList<>();
+        for (int position = 1; position < natTable.getRowCount(); position++)
+        {
+            visibleRows.add(natTable.getRowIndexByPosition(position));
+        }
+        assertThat(selectionLayer.getFullySelectedRowPositions()).as("Both rows must be selected.")
+                .containsExactlyInAnyOrder(90, 91);
+        assertThat(visibleRows).as("The first of the rows must be in view.").contains(90);
+        assertThat(LayerUtil.convertColumnPosition(natTable, 1, selectionLayer))
+                .as("The columns in view must stay in view.").isEqualTo(firstVisibleColumn);
+    }
+
+    @Test
+    void testSelectAndShowRows_inATableWithoutRows_selectsNothing()
+    {
+        final FlatXmlDatasetDocument datasetDocument = create("<dataset><USERS/></dataset>");
+        datasetDocument.addColumn("USERS", "ID");
+        final DatasetGrid grid = new DatasetGrid(shell, new TestContext(datasetDocument), "USERS");
+        grid.tableChanged(datasetDocument.getModel().findTable("USERS").orElseThrow());
+
+        grid.selectAndShowRows(0, 1);
+
+        assertThat(selectedCells(grid)).as("A table without rows has no cell to select.").isEmpty();
+    }
+
+    @Test
     void testSelectCell_inARowBelowTheVisibleRows_scrollsItIntoView()
     {
         final StringBuilder text = new StringBuilder("<dataset>");
@@ -795,6 +842,11 @@ class DatasetGridTest
 
         @Override
         public void selectColumns(final int firstColumnIndex, final int columnCount)
+        {
+        }
+
+        @Override
+        public void selectRows(final int firstRowIndex, final int rowCount)
         {
         }
 

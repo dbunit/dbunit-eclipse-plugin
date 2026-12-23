@@ -162,6 +162,11 @@ abstract class GridActionFixture
          */
         Point selectedColumns;
 
+        /**
+         * The first index and the number of the whole rows that an action selected, or null.
+         */
+        Point selectedRows;
+
         TestContext(final DatasetDocument datasetDocument, final String tableKey)
         {
             this.datasetDocument = datasetDocument;
@@ -253,6 +258,12 @@ abstract class GridActionFixture
         public void selectColumns(final int firstColumnIndex, final int columnCount)
         {
             selectedColumns = new Point(firstColumnIndex, columnCount);
+        }
+
+        @Override
+        public void selectRows(final int firstRowIndex, final int rowCount)
+        {
+            selectedRows = new Point(firstRowIndex, rowCount);
         }
 
         @Override

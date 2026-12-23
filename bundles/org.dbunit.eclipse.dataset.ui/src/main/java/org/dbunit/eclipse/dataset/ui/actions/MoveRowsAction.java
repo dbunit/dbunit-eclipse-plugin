@@ -65,6 +65,24 @@ abstract class MoveRowsAction extends GridAction
                 .moveRows(selection.tableKey(), selection.firstRowIndex(), rowCount, delta));
         if (applied)
         {
+            selectMovedRows(context, selection, newFirstRowIndex);
+        }
+    }
+
+    /**
+     * Selects what was selected before the move, in the new place. Selecting a region scrolls the grid
+     * sideways to the region's first column, which whole rows do not need.
+     */
+    private static void selectMovedRows(final DatasetGridContext context, final GridSelection selection,
+            final int newFirstRowIndex)
+    {
+        final int rowCount = selection.rowIndexes().size();
+        if (selection.wholeRowsSelected())
+        {
+            context.selectRows(newFirstRowIndex, rowCount);
+        }
+        else
+        {
             context.selectRegion(selection.firstColumnIndex(), newFirstRowIndex, selection.columnSpan(),
                     rowCount);
         }
