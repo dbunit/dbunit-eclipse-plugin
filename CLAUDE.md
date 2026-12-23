@@ -8,7 +8,7 @@ The **dbUnit Eclipse Plugin** adds a spreadsheet-like editor for [dbUnit](https:
 
 ## Build Commands
 
-The project uses a Maven wrapper. Always use `./mvnw` instead of `mvn`. Tycho 5 requires JDK 21+ to run the build; the bundles target Java 17 (`Bundle-RequiredExecutionEnvironment: JavaSE-17`).
+The project uses a Maven wrapper. Always use `./mvnw` instead of `mvn`. Tycho 5 requires JDK 21+ to run the build, and the newest Eclipse release (`-Platest-target`) requires JDK 25+, which CI uses; the bundles target Java 17 (`Bundle-RequiredExecutionEnvironment: JavaSE-17`).
 
 ```bash
 # Build, run all tests, and assemble the update site (default goal is verify)

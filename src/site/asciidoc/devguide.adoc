@@ -26,6 +26,7 @@ link:building.html[Building] covers the command-line build, and link:releasing.h
 
 . Install the *Eclipse IDE for RCP and RAP Developers* package, or add *Eclipse Plug-in Development Environment* and m2e to any package.
 . *File > Import... > Maven > Existing Maven Projects*, then select the repository's root directory.
+. Add a JDK 25 in *Preferences > Java > Installed JREs*, since the newest Eclipse release requires Java 25.
 . Open `releng/org.dbunit.eclipse.target/latest.target` and click *Set as Active Target Platform*.
 . Run or debug with *Run As > Eclipse Application* from the `org.dbunit.eclipse.dataset.ui` project.
 

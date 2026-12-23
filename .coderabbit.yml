@@ -105,8 +105,9 @@ reviews:
         Dependabot does not update them.
     - path: "**/pom.xml"
       instructions: >-
-        Tycho 5 build: it needs JDK 21+ to run, while the bundles target Java 17, and CI builds
-        against both the baseline and the latest Eclipse target platform. The root pom pins
+        Tycho 5 build: it needs JDK 21+ to run, or JDK 25+ against the latest Eclipse target
+        platform, while the bundles target Java 17, and CI builds with JDK 25 against both the
+        baseline and the latest Eclipse target platform. The root pom pins
         project.build.outputTimestamp on purpose, as the reproducible release qualifier that the
         release prep sets; CI branch builds override the qualifier with -DforceContextQualifier,
         so do not suggest removing or computing the pin. SpotBugs, Error Prone, and PMD run in

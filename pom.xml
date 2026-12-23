@@ -29,7 +29,7 @@
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
     <project.scm.id>github</project.scm.id>
 
-    <!-- Tycho (requires Java 21+ and Maven 3.9.9+ to run the build) -->
+    <!-- Tycho (requires Java 21+ and Maven 3.9.9+ to run the build; the latest-target profile requires Java 25+) -->
     <tychoVersion>5.0.4</tychoVersion>
 
     <!-- Test-scope framework versions, resolved from Maven Central -->
@@ -383,7 +383,8 @@
   </reporting>
 
   <profiles>
-    <!-- Build and test against the newest Eclipse release to catch forward-compatibility breaks. -->
+    <!-- Build and test against the newest Eclipse release to catch forward-compatibility breaks.
+         It requires JDK 25 or newer, because the newest Eclipse release does. -->
     <profile>
       <id>latest-target</id>
       <build>

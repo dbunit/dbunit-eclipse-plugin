@@ -9,8 +9,11 @@
   NatTable and Eclipse Collections have the same fixed versions as in the baseline target (see there).
   Newer release repositories no longer contain Eclipse Collections, so the 2024-06 release repository is
   listed only to supply that pinned bundle; the platform still resolves to the newest release.
+
+  The target JRE is the Java version that the newest release requires, which is 25 for Eclipse 4.42
+  (2026-12). Tycho resolves against it, so raise it when a newer release requires a newer Java version.
 -->
-<target name="dbUnit Eclipse Plugin - Latest Eclipse release" sequenceNumber="2">
+<target name="dbUnit Eclipse Plugin - Latest Eclipse release" sequenceNumber="3">
   <locations>
     <location followRepositoryReferences="false" includeAllPlatforms="false" includeConfigurePhase="false" includeMode="planner" includeSource="true" type="InstallableUnit">
       <repository location="https://download.eclipse.org/releases/latest/"/>
@@ -21,5 +24,5 @@
       <unit id="org.eclipse.collections" version="11.1.0.v20220705-1455"/>
     </location>
   </locations>
-  <targetJRE path="org.eclipse.jdt.launching.JRE_CONTAINER/org.eclipse.jdt.internal.debug.ui.launcher.StandardVMType/JavaSE-21"/>
+  <targetJRE path="org.eclipse.jdt.launching.JRE_CONTAINER/org.eclipse.jdt.internal.debug.ui.launcher.StandardVMType/JavaSE-25"/>
 </target>
