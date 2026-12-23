@@ -261,6 +261,56 @@ class FlatXmlTextLayoutTest
                 .isEqualTo("<dataset>\r\n  <T/>\r\n</dataset>\r\n");
     }
 
+    @Test
+    void testNextLineStartWhenOnlyCommentsFollow_whenOnlyWhitespaceFollows_returnsTheNextLineStart()
+    {
+        assertThat(nextLineStartAfterTheElement("<dataset>\n  <T/> \t\n</dataset>\n"))
+                .as("The next line starts after the line feed.").isEqualTo("</dataset>\n");
+        assertThat(nextLineStartAfterTheElement("<dataset>\r\n  <T/>\r\n</dataset>\r\n"))
+                .as("The next line starts after both characters of the delimiter.")
+                .isEqualTo("</dataset>\r\n");
+    }
+
+    @Test
+    void testNextLineStartWhenOnlyCommentsFollow_whenCommentsFollow_returnsTheLineStartAfterTheLastOne()
+    {
+        assertThat(nextLineStartAfterTheElement("<dataset>\n  <T/> <!-- a --><!-- b --> \n</dataset>\n"))
+                .as("The next line starts after both comments.").isEqualTo("</dataset>\n");
+        assertThat(nextLineStartAfterTheElement("<dataset>\n  <T/> <!-- a\n b -->\n</dataset>\n"))
+                .as("The line that starts inside the comment does not count.").isEqualTo("</dataset>\n");
+    }
+
+    @Test
+    void testNextLineStartWhenOnlyCommentsFollow_whenAnElementFollows_returnsMinusOne()
+    {
+        assertThat(nextLineStartAfterTheElement("<dataset>\n  <T/> <T/>\n</dataset>\n"))
+                .as("Another element follows on the line.").isNull();
+        assertThat(nextLineStartAfterTheElement("<dataset>\n  <T/> <!-- a\n b --> <T/>\n</dataset>\n"))
+                .as("Another element follows on the last line of the comment.").isNull();
+    }
+
+    @Test
+    void testNextLineStartWhenOnlyCommentsFollow_whenNoDelimiterEndsTheLine_returnsMinusOne()
+    {
+        final String text = "<dataset/>  ";
+        final FlatXmlTextLayout layout = new FlatXmlTextLayout(text, "\n");
+
+        assertThat(layout.nextLineStartWhenOnlyCommentsFollow("<dataset/>".length()))
+                .as("The text ends without another line.").isEqualTo(-1);
+    }
+
+    /**
+     * Returns the text from the start of the line after the first element, or null when there is no such
+     * start.
+     */
+    private static String nextLineStartAfterTheElement(final String text)
+    {
+        final FlatXmlTextLayout layout = new FlatXmlTextLayout(text, "\n");
+        final int nextLineStart =
+                layout.nextLineStartWhenOnlyCommentsFollow(onlyElement(text).endOffset());
+        return nextLineStart == -1 ? null : text.substring(nextLineStart);
+    }
+
     private static String insertAsLastChildOfRoot(final String text, final String delimiter,
             final String childrenText) throws Exception
     {

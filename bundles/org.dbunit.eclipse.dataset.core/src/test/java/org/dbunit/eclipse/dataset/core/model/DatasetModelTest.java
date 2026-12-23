@@ -74,6 +74,18 @@ class DatasetModelTest
     }
 
     @Test
+    void testGetTablesWithElements_whenSomeTablesAreOnlyDeclared_returnsTheOthersInOrder()
+    {
+        final DatasetTable ordersTable = new DatasetTable("ORDERS", "ORDERS", List.of(), List.of(), false);
+        final DatasetTable declaredTable = new DatasetTable("PETS", "PETS", List.of(), List.of(), true);
+        final DatasetModel model =
+                new DatasetModel(List.of(USERS_TABLE, ordersTable, declaredTable), List.of(), true);
+
+        assertThat(model.getTablesWithElements()).as("Only the DTD has the last table.")
+                .containsExactly(USERS_TABLE, ordersTable);
+    }
+
+    @Test
     void testFindTable_whenKeyExists_returnsTheTable()
     {
         final DatasetModel model = new DatasetModel(List.of(USERS_TABLE), List.of(), true);

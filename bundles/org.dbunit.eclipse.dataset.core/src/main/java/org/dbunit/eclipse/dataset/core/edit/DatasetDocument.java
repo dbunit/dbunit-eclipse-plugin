@@ -233,6 +233,21 @@ public interface DatasetDocument
     void renameTable(String tableKey, String newTableName);
 
     /**
+     * Moves a table so that it comes directly before another table in the order that dbUnit reads the tables
+     * in, which is the order in which the first element of each table appears in the source. Every element of
+     * the table moves, in its order, to directly after the last element of another table that comes before
+     * its new place, or to the start of the dataset when no table comes before it. Comments and other text
+     * between the elements stay where they are. Moving a table to the place that it has already changes
+     * nothing.
+     *
+     * @param tableKey The key of the table to move.
+     * @param beforeTableKey The key of the table that the moved table is to come directly before, or null to
+     *                       move it after every table that has an element in the source.
+     * @since 1.1.0
+     */
+    void moveTable(String tableKey, String beforeTableKey);
+
+    /**
      * Deletes a table.
      *
      * @param tableKey The key of the table to delete.
