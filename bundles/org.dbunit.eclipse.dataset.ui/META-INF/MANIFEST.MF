@@ -3,13 +3,13 @@ Bundle-ManifestVersion: 2
 Bundle-Name: %Bundle-Name
 Bundle-Vendor: %Bundle-Vendor
 Bundle-SymbolicName: org.dbunit.eclipse.dataset.ui;singleton:=true
-Bundle-Version: 1.0.2.qualifier
+Bundle-Version: 1.1.0.qualifier
 Bundle-RequiredExecutionEnvironment: JavaSE-17
 Bundle-Localization: plugin
 Bundle-ActivationPolicy: lazy
 Bundle-Activator: org.dbunit.eclipse.dataset.ui.DatasetUiPlugin
 Automatic-Module-Name: org.dbunit.eclipse.dataset.ui
-Require-Bundle: org.dbunit.eclipse.dataset.core;bundle-version="[1.0.0,2.0.0)",
+Require-Bundle: org.dbunit.eclipse.dataset.core;bundle-version="[1.1.0,2.0.0)",
  org.eclipse.core.filebuffers;bundle-version="3.8.0",
  org.eclipse.core.filesystem;bundle-version="1.10.0",
  org.eclipse.core.runtime;bundle-version="3.31.0",
