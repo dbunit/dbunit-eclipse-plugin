@@ -388,7 +388,7 @@ class TableEditsTest
         final String text = "<dataset>\n  <!-- users -->\n" + USERS_ROWS + "  <!-- orders -->\n" + ORDER
                 + "</dataset>\n";
 
-        assertThat(moved(text, "ORDERS", "USERS")).as("Only the element may move, not the comments.")
+        assertThat(moved(text, "ORDERS", "USERS")).as("Comments on lines of their own must stay.")
                 .isEqualTo("<dataset>\n" + ORDER + "  <!-- users -->\n" + USERS_ROWS
                         + "  <!-- orders -->\n</dataset>\n");
     }
@@ -484,6 +484,52 @@ class TableEditsTest
 
         assertThat(moved(text, "A", null)).as("The comment must stay behind its row.")
                 .isEqualTo("<dataset><B ID=\"1\"/> <!-- last --><A ID=\"1\"/></dataset>");
+    }
+
+    @Test
+    void testMoveEdits_whenCommentsFollowTheRows_movesEachCommentWithItsRow() throws Exception
+    {
+        final String commentedA = "  <A ID=\"1\"/> <!-- a1 -->\n  <A ID=\"2\"/><!-- a2 --> <!-- last -->\n";
+        final String commentedB = "  <B ID=\"1\"/> <!-- b1 -->\n";
+        final String text = "<dataset>\n" + commentedA + commentedB + "</dataset>\n";
+        final String textWithBFirst = "<dataset>\n" + commentedB + commentedA + "</dataset>\n";
+
+        assertThat(moved(text, "B", "A")).as("Each comment must stay behind its row when a table goes first.")
+                .isEqualTo(textWithBFirst);
+        assertThat(moved(text, "A", null)).as("Each comment must stay behind its row when a table goes last.")
+                .isEqualTo(textWithBFirst);
+    }
+
+    @Test
+    void testMoveEdits_whenACommentSpansTwoLines_movesTheWholeComment() throws Exception
+    {
+        final String commentedB = "  <B ID=\"1\"/> <!-- the\n  child -->\n";
+
+        assertThat(moved("<dataset>\n  <A ID=\"1\"/>\n" + commentedB + "</dataset>\n", "B", "A"))
+                .as("The comment starts on the line of B, so all of it must go with B.")
+                .isEqualTo("<dataset>\n" + commentedB + "  <A ID=\"1\"/>\n</dataset>\n");
+    }
+
+    @Test
+    void testMoveEdits_whenAnElementFollowsTheCommentOfTheElement_leavesTheCommentInPlace() throws Exception
+    {
+        final String text = "<dataset>\n  <A ID=\"1\"/> <!-- a --> <B ID=\"1\"/>\n  <C ID=\"1\"/>\n"
+                + "</dataset>\n";
+
+        assertThat(moved(text, "A", null)).as("A comment before another element may belong to that element.")
+                .isEqualTo("<dataset>\n   <!-- a --> <B ID=\"1\"/>\n  <C ID=\"1\"/>\n  <A ID=\"1\"/>\n"
+                        + "</dataset>\n");
+    }
+
+    @Test
+    void testMoveEdits_whenARowOfAnotherTableIsBetweenTheRows_leavesItsCommentInPlace() throws Exception
+    {
+        final String text = "<dataset>\n  <A ID=\"1\"/> <!-- a1 -->\n  <B ID=\"1\"/> <!-- b1 -->\n"
+                + "  <A ID=\"2\"/> <!-- a2 -->\n</dataset>\n";
+
+        assertThat(moved(text, "A", null)).as("The comment of B must stay with B.")
+                .isEqualTo("<dataset>\n  <B ID=\"1\"/> <!-- b1 -->\n  <A ID=\"1\"/> <!-- a1 -->\n"
+                        + "  <A ID=\"2\"/> <!-- a2 -->\n</dataset>\n");
     }
 
     @Test
@@ -611,6 +657,16 @@ class TableEditsTest
 
         assertThat(parsed.apply(edits)).as("Every element of the table must go.")
                 .isEqualTo("<dataset>\n" + ORDER + "</dataset>\n");
+    }
+
+    @Test
+    void testDeleteEdits_whenACommentFollowsARow_leavesTheComment() throws Exception
+    {
+        final ParsedDataset parsed =
+                ParsedDataset.of("<dataset>\n  <A ID=\"1\"/> <!-- a -->\n  <B ID=\"1\"/>\n</dataset>\n");
+
+        assertThat(parsed.apply(delete(parsed, "A"))).as("The user wrote the comment, so it must stay.")
+                .isEqualTo("<dataset>\n   <!-- a -->\n  <B ID=\"1\"/>\n</dataset>\n");
     }
 
     @Test
