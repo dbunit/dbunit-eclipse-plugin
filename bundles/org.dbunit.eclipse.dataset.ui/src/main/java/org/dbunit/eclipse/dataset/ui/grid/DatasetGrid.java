@@ -40,7 +40,6 @@ import org.eclipse.nebula.widgets.nattable.edit.config.DefaultEditConfiguration;
 import org.eclipse.nebula.widgets.nattable.edit.editor.ICellEditor;
 import org.eclipse.nebula.widgets.nattable.grid.GridRegion;
 import org.eclipse.nebula.widgets.nattable.grid.data.DefaultCornerDataProvider;
-import org.eclipse.nebula.widgets.nattable.grid.data.DefaultRowHeaderDataProvider;
 import org.eclipse.nebula.widgets.nattable.grid.layer.ColumnHeaderLayer;
 import org.eclipse.nebula.widgets.nattable.grid.layer.CornerLayer;
 import org.eclipse.nebula.widgets.nattable.grid.layer.DefaultColumnHeaderDataLayer;
@@ -130,7 +129,7 @@ public final class DatasetGrid
         final ColumnHeaderLayer columnHeaderLayer =
                 new ColumnHeaderLayer(columnHeaderDataLayer, viewportLayer, selectionLayer);
 
-        final IDataProvider rowHeaderDataProvider = new DefaultRowHeaderDataProvider(bodyDataProvider);
+        final IDataProvider rowHeaderDataProvider = new RowHeaderDataProvider(bodyDataProvider);
         final DataLayer rowHeaderDataLayer = new DefaultRowHeaderDataLayer(rowHeaderDataProvider);
         final RowHeaderLayer rowHeaderLayer =
                 new RowHeaderLayer(rowHeaderDataLayer, viewportLayer, selectionLayer);

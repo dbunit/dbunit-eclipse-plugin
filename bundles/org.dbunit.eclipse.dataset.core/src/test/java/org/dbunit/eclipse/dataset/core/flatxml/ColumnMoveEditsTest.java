@@ -213,7 +213,7 @@ class ColumnMoveEditsTest
 
         assertThat(targets(parsed, 1, 1)).as("One group holds all columns, so B can go anywhere.")
                 .isEqualTo(new ColumnMoveTargets(0, 3, NLS.bind(Messages.Edit_moveColumnOutsideRowGroup,
-                        new Object[] { "B", "T", 1 })));
+                        new Object[] { "B", "T", 0 })));
     }
 
     @Test
@@ -234,7 +234,7 @@ class ColumnMoveEditsTest
 
         assertThat(targets(parsed, 3, 1)).as("The second row is the first to have C, D, and E.")
                 .isEqualTo(new ColumnMoveTargets(2, 5, NLS.bind(Messages.Edit_moveColumnOutsideRowGroup,
-                        new Object[] { "D", "T", 2 })));
+                        new Object[] { "D", "T", 1 })));
     }
 
     @Test
@@ -243,7 +243,7 @@ class ColumnMoveEditsTest
         final ParsedDataset parsed = ParsedDataset.of(LATER_ROW_ADDS_COLUMNS);
 
         assertThat(targets(parsed, 0, 1).refusal()).as("No row is earlier than the first one.")
-                .contains("row 1 is the first to have")
+                .contains("row 0 is the first to have")
                 .endsWith("give the earlier of the two rows values for both columns.");
     }
 

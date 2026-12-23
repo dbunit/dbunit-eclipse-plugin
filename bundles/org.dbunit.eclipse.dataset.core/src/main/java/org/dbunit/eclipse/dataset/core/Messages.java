@@ -187,7 +187,7 @@ public final class Messages extends NLS
 
     /**
      * A column can move only among the columns that one row is the first to have; {0} is the column, {1} the
-     * table, {2} the number of that row, counted from 1.
+     * table, {2} the row index.
      */
     public static String Edit_moveColumnOutsideRowGroup;
 
