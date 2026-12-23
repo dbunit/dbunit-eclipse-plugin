@@ -183,6 +183,8 @@ When the file is not refreshed, as for a file outside the workspace, the editor 
 |Move Columns Right |Alt+Shift+Right |Column header and cell menus
 |Add Table... | |Tab menu, toolbar
 |Rename Table... | |Tab menu
+|Move Table Left |Alt+Shift+PageUp |Tab menu
+|Move Table Right |Alt+Shift+PageDown |Tab menu
 |Delete Table | |Tab menu
 |===
 
@@ -250,6 +252,7 @@ The editor does not change a DTD file, so when one declares the table,
 the rename dialog warns that the file needs the new name too.
 To change the order of the tables, drag a table's tab to its new place; a marker shows where the tab will go,
 and Escape cancels the drag.
+*Move Table Left* and *Move Table Right* move the table of the selected tab past its neighbor.
 dbUnit inserts the tables in the order of the file and deletes them in the reverse order,
 so put a table that others refer to before them.
 Every element of the table moves, in its order, as one undo step:
