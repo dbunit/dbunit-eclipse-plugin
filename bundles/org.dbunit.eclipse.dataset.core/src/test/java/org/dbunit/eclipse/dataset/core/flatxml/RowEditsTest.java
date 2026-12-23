@@ -555,6 +555,56 @@ class RowEditsTest
     }
 
     @Test
+    void testMoveEdits_whenCommentsFollowTheRows_movesEachCommentWithItsRow() throws Exception
+    {
+        final String commentedBob = "  <USERS ID=\"1\" NAME=\"Bob\"/> <!-- parent -->\n";
+        final String commentedCarl = "  <USERS ID=\"3\" NAME=\"Carl\"/><!-- child --> <!-- of Bob -->\n";
+
+        assertThat(moved(dataset(commentedBob, ALICE, commentedCarl), 0, 1, 2))
+                .as("Each comment must stay behind its row.")
+                .isEqualTo(dataset(ALICE, commentedCarl, commentedBob));
+    }
+
+    @Test
+    void testMoveEdits_whenACommentSpansTwoLines_movesTheWholeComment() throws Exception
+    {
+        final String commentedBob = "  <USERS ID=\"1\" NAME=\"Bob\"/> <!-- the\n    parent -->\n";
+
+        assertThat(moved(dataset(commentedBob, ALICE, CARL), 0, 1, 1))
+                .as("The comment starts on the line of Bob, so all of it must go with Bob.")
+                .isEqualTo(dataset(ALICE, commentedBob, CARL));
+    }
+
+    @Test
+    void testMoveEdits_whenAnElementFollowsTheCommentOnTheLine_leavesTheCommentInPlace() throws Exception
+    {
+        assertThat(moved("<dataset><USERS ID=\"1\"/><!-- next --><USERS ID=\"2\"/></dataset>", 0, 1, 1))
+                .as("A comment before another element may belong to that element.")
+                .isEqualTo("<dataset><USERS ID=\"2\"/><!-- next --><USERS ID=\"1\"/></dataset>");
+    }
+
+    @Test
+    void testMoveEdits_whenACommentIsOnALineOfItsOwn_leavesTheCommentInPlace() throws Exception
+    {
+        final String heading = "  <!-- the children -->\n";
+
+        assertThat(moved(dataset(BOB, heading, ALICE), 0, 1, 1))
+                .as("The comment does not follow a row on its line, so it must stay where it is.")
+                .isEqualTo(dataset(ALICE, heading, BOB));
+    }
+
+    @Test
+    void testMoveEdits_whenARowOfAnotherTableHasAComment_leavesItsCommentInPlace() throws Exception
+    {
+        final String commentedBob = "  <USERS ID=\"1\" NAME=\"Bob\"/> <!-- parent -->\n";
+        final String commentedOrder = "  <ORDERS ID=\"10\"/> <!-- the order -->\n";
+
+        assertThat(moved(dataset(commentedBob, commentedOrder, ALICE), 0, 1, 1))
+                .as("The order must keep its place and its comment.")
+                .isEqualTo(dataset(ALICE, commentedOrder, commentedBob));
+    }
+
+    @Test
     void testMoveEdits_whenTheFirstRowMovesUp_throwsDatasetEditException()
     {
         assertThatThrownBy(() -> moved(0, 1, -1)).as("There is no row above the first one.")

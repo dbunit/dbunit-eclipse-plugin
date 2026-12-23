@@ -30,6 +30,7 @@ import org.dbunit.eclipse.dataset.core.Messages;
 import org.dbunit.eclipse.dataset.core.edit.DatasetEditException;
 import org.dbunit.eclipse.dataset.core.model.DatasetTable;
 import org.eclipse.jface.text.IRegion;
+import org.eclipse.jface.text.Region;
 import org.eclipse.osgi.util.NLS;
 import org.eclipse.text.edits.DeleteEdit;
 import org.eclipse.text.edits.InsertEdit;
@@ -308,8 +309,9 @@ final class RowEdits
 
     /**
      * Returns the edits that move a block of rows: one replace edit for each row of the block and for each
-     * row that it passes, which rotates their texts. Whatever lies between the rows, such as whitespace,
-     * comments, and elements of other tables, stays in place. The arguments are already validated, and the
+     * row that it passes, which rotates their texts. The comments that follow a row on its line belong to it
+     * and go with it. Whatever else lies between the rows, such as whitespace, comments on lines of their
+     * own, and elements of other tables, stays in place. The arguments are already validated, and the
      * distance is not 0.
      */
     private List<TextEdit> rowMoveEdits(final List<FlatXmlElement> rowElements, final int firstRowIndex,
@@ -319,22 +321,22 @@ final class RowEdits
         final int positionCount = rowCount + Math.abs(delta);
         final int rotation = rotationOf(rowCount, delta);
         final String text = context.text();
-        final List<FlatXmlElement> positions = new ArrayList<>();
+        final List<IRegion> positions = new ArrayList<>();
         final List<String> texts = new ArrayList<>();
         for (int i = 0; i < positionCount; i++)
         {
             final FlatXmlElement element = rowElements.get(startPosition + i);
-            positions.add(element);
-            texts.add(text.substring(element.offset(), element.endOffset()));
+            final int end = layout.endIncludingTrailingComments(element);
+            positions.add(new Region(element.offset(), end - element.offset()));
+            texts.add(text.substring(element.offset(), end));
         }
 
         final List<TextEdit> edits = new ArrayList<>();
         for (int i = 0; i < positionCount; i++)
         {
             final int sourceIndex = (i + rotation) % positionCount;
-            final FlatXmlElement position = positions.get(i);
-            edits.add(new ReplaceEdit(position.offset(), position.endOffset() - position.offset(),
-                    texts.get(sourceIndex)));
+            final IRegion position = positions.get(i);
+            edits.add(new ReplaceEdit(position.getOffset(), position.getLength(), texts.get(sourceIndex)));
         }
         return edits;
     }
