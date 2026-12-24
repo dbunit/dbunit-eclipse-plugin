@@ -19,8 +19,9 @@ on:
   # workflow_run is used safely: the build-site job requires a successful triggering
   # run from this repository (head_repository guard) and checks out the default
   # branch - never a triggering ref, so never fork-controlled code. A "Build any
-  # branch" run must also be for main; a release run is tag-triggered, so it is
-  # matched by workflow name instead of by branch.
+  # branch" run must also be for main, and not the weekly one, which usually builds a
+  # commit that is already published; a release run is tag-triggered, so it is matched
+  # by workflow name instead of by branch.
   workflow_run:
     workflows: ["Build any branch", "Release to Eclipse update site"]
     types: [completed]
@@ -42,7 +43,8 @@ jobs:
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.head_repository.full_name == github.repository &&
        (github.event.workflow_run.name == 'Release to Eclipse update site' ||
-        github.event.workflow_run.head_branch == 'main'))
+        (github.event.workflow_run.head_branch == 'main' &&
+         github.event.workflow_run.event != 'schedule')))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -63,7 +65,7 @@ jobs:
       run: ${{ env.MAVEN_COMMAND }} ${{ env.MAVEN_CLI_COMMON }} -N site -Dproject.build.outputTimestamp="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
     # The nightly build is the p2 repository of the latest successful "Build any branch" run on main,
     # which built and tested exactly that commit, so a commit whose tests have not passed is never
-    # published. Only push and manual runs qualify: they run this repository's own main branch.
+    # published. Only push, manual, and scheduled runs qualify: they run this repository's own main branch.
     - name: Download the nightly p2 repository from the latest successful build of main
       env:
         GH_TOKEN: ${{ github.token }}
@@ -71,7 +73,7 @@ jobs:
       run: |
         run_id="$(gh run list --repo "$REPOSITORY" --workflow build-any-branch.yml --branch main \
             --status success --limit 20 --json databaseId,event \
-            --jq '[.[] | select(.event == "push" or .event == "workflow_dispatch")][0].databaseId // empty')"
+            --jq '[.[] | select(.event == "push" or .event == "workflow_dispatch" or .event == "schedule")][0].databaseId // empty')"
         if [ -z "$run_id" ]; then
           echo "::warning::main has no successful build yet; publishing without a nightly build."
           exit 0
