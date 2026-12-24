@@ -18,6 +18,7 @@ link:building.html[Building] covers the command-line build, and link:releasing.h
 |`releng/icons` |A generator of the editor's icons, run with `java releng/icons/GenerateIcons.java`
 |`releng/marketplace` |Eclipse Marketplace listing content
 |`releng/perf` |A generator of large datasets for checking the editor's performance
+|`releng/release-prep.sh` |A script that link:releasing.html[prepares a release]
 |`src/site` |This documentation site, published to GitHub Pages
 |`.github/workflows` |CI build, release, and site/update-site publishing
 |`.github/scripts` |The scripts of the workflows and their tests, which `pytest .github/scripts` runs (on Windows, in Git Bash);

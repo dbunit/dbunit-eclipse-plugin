@@ -1,5 +1,7 @@
 """Tests of changes_release.py. Run them from the repository root: pytest .github/scripts"""
 
+import datetime
+
 import pytest
 
 import changes_release
@@ -70,6 +72,22 @@ def test_rename_when_a_comment_has_the_same_release_fails():
 def test_rename_when_the_version_is_released_fails():
     with pytest.raises(ChangesError, match="no release 1.1.0-SNAPSHOT"):
         changes_release.rename(RELEASED, "1.1.0", "1.2.0")
+
+
+def test_prep_when_the_release_is_complete_sets_its_version_and_date():
+    unreleased = RELEASED.replace('"1.1.0" date="Dec 24, 2026"', '"1.1.0-SNAPSHOT" date="TBD"')
+    expected = RELEASED.replace("Dec 24, 2026", "Jan 5, 2027")
+    assert changes_release.prep(unreleased, "1.1.0", datetime.date(2027, 1, 5)) == expected
+
+
+def test_prep_when_an_earlier_prep_set_the_version_sets_the_date():
+    expected = RELEASED.replace("Dec 24, 2026", "Dec 25, 2026")
+    assert changes_release.prep(RELEASED, "1.1.0", datetime.date(2026, 12, 25)) == expected
+
+
+def test_prep_when_the_release_is_empty_fails():
+    with pytest.raises(ChangesError, match="the description is empty, it has no actions"):
+        changes_release.prep(UNRELEASED, "1.2.0", datetime.date(2027, 1, 5))
 
 
 def test_check_when_the_release_is_complete_passes():
