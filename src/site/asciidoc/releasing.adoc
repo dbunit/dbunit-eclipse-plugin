@@ -68,7 +68,7 @@ of the same day.
 Keep the `1.0.0-SNAPSHOT` version (see <<Overview>>).
 
 . Update the release element of `src/changes/changes.xml`:
-.. Confirm the version, without `-SNAPSHOT`, for example `1.0.0`.
+.. Remove `-SNAPSHOT` from the version: `1.0.0-SNAPSHOT` becomes `1.0.0`.
 .. Set the date to today, for example `Oct 15, 2026`.
 .. Confirm that the description names the themes of the release, and that the actions match the closed issues of
 the release's https://github.com/dbunit/dbunit-eclipse-plugin/milestones[milestone].
@@ -117,7 +117,7 @@ git push origin main eclipse-plugin-1.0.0
 ----
 mvnw -B org.eclipse.tycho:tycho-versions-plugin:set-version -DnewVersion=1.0.1-SNAPSHOT
 ----
-.. Add a new `<release version="1.0.1" date="TBD" description="">` element to `src/changes/changes.xml`.
+.. Add a new `<release version="1.0.1-SNAPSHOT" date="TBD" description="">` element to `src/changes/changes.xml`.
 .. Commit the files "build: Set project version to 1.0.1-SNAPSHOT" and push them:
 +
 ----
