@@ -4,10 +4,12 @@ on:
   pull_request:
     paths:
       - '.github/**'
+      - '**/*.sh'
   push:
     branches: [main]
     paths:
       - '.github/**'
+      - '**/*.sh'
   schedule:
     - cron: '0 6 * * 1'  # Mondays 06:00 UTC — surface newly added lint rules and freshly deprecated actions
   workflow_dispatch:
@@ -32,6 +34,20 @@ jobs:
         uses: raven-actions/actionlint@b2c081142d48083ced1b35912160cab58b91b816 # v2.3.0
         with:
           version: 1.7.12  # pin the tool; the action otherwise resolves 'latest' at run time
+
+  shellcheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # actionlint checks only the scripts inside the workflows. shellcheck is preinstalled on
+      # ubuntu-latest.
+      - name: Check the shell scripts
+        run: git ls-files -z -- '*.sh' | xargs -0 -t shellcheck
 
   zizmor:
     runs-on: ubuntu-latest
