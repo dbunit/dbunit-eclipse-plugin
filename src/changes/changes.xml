@@ -8,25 +8,25 @@
 
   <body>
     <release version="1.1.0-SNAPSHOT" date="TBD" description="Reorder tables, columns, and rows on the Tables page by dragging them.">
-      <action dev="jeffjensen" type="add" issue="18" system="github" due-to="Jeff Jensen">Move columns by dragging their headers on the Tables page, or with the Move Columns Left and Move Columns Right commands; the attributes of the rows follow the new order.</action>
-      <action dev="jeffjensen" type="add" issue="19" system="github" due-to="Jeff Jensen">Move rows by dragging their row numbers on the Tables page. Move Rows Up and Move Rows Down no longer scroll the grid back to its first column when whole rows are selected.</action>
-      <action dev="jeffjensen" type="add" issue="20" system="github" due-to="Jeff Jensen">Reorder tables by dragging their tabs on the Tables page, or with the Move Table Left and Move Table Right commands, which changes the order in which dbUnit inserts and deletes them.</action>
-      <action dev="jeffjensen" type="fix" issue="21" system="github" due-to="Jeff Jensen">Keep a comment that follows a row at the end of its line behind that row when Duplicate Rows, Insert Row Below, or Paste adds rows after it.</action>
-      <action dev="jeffjensen" type="fix" issue="22" system="github" due-to="Jeff Jensen">Move Rows Up and Move Rows Down keep exactly the selected cells selected, and Duplicate Rows selects only the same cells of the copies, so that the next command does not change the cells between them.</action>
-      <action dev="jeffjensen" type="fix" issue="23" system="github" due-to="Jeff Jensen">Do not make a change on the Tables page when the editor first replaces its contents with those of a file that changed, because the change could affect another row or column than the selected one; the status line says so.</action>
-      <action dev="jeffjensen" type="fix" issue="27" system="github" due-to="Jeff Jensen">Number the rows on the Tables page from 0 instead of 1, as dbUnit and the messages of the editor do.</action>
-      <action dev="jeffjensen" type="fix" issue="29" system="github" due-to="Jeff Jensen">Keep the selection in its column when a typed value, Delete Rows, or Paste changes the order of the columns, so that the next value or command does not change another column.</action>
-      <action dev="jeffjensen" type="fix" issue="29" system="github" due-to="Jeff Jensen">Do not report a cancelled edit on the status line when the grid saved the value of a cell and the value changed the order of the columns.</action>
-      <action dev="jeffjensen" type="fix" issue="30" system="github" due-to="Jeff Jensen">Cancel the edit of a cell when the editor reloads the file and another row, or a row with other values, takes the place of the edited one, so that the value does not go into another row; the status line says so.</action>
-      <action dev="jeffjensen" type="fix" issue="33" system="github" due-to="Jeff Jensen">Duplicate Rows no longer scrolls the grid back to its first column when it copies whole rows.</action>
-      <action dev="jeffjensen" type="fix" issue="31" system="github" due-to="Jeff Jensen">Move a comment that follows a row at the end of its line together with that row.</action>
-      <action dev="jeffjensen" type="fix" issue="32" system="github" due-to="Jeff Jensen">Insert a new row right after the row before it, so that a comment on a line of its own above the next row stays above that row.</action>
+      <action dev="jeffjensen" type="add" issue="18" system="github" due-to="jeffjensen">Move columns by dragging their headers on the Tables page, or with the Move Columns Left and Move Columns Right commands; the attributes of the rows follow the new order.</action>
+      <action dev="jeffjensen" type="add" issue="19" system="github" due-to="jeffjensen">Move rows by dragging their row numbers on the Tables page. Move Rows Up and Move Rows Down no longer scroll the grid back to its first column when whole rows are selected.</action>
+      <action dev="jeffjensen" type="add" issue="20" system="github" due-to="jeffjensen">Reorder tables by dragging their tabs on the Tables page, or with the Move Table Left and Move Table Right commands, which changes the order in which dbUnit inserts and deletes them.</action>
+      <action dev="jeffjensen" type="fix" issue="21" system="github" due-to="jeffjensen">Keep a comment that follows a row at the end of its line behind that row when Duplicate Rows, Insert Row Below, or Paste adds rows after it.</action>
+      <action dev="jeffjensen" type="fix" issue="22" system="github" due-to="jeffjensen">Move Rows Up and Move Rows Down keep exactly the selected cells selected, and Duplicate Rows selects only the same cells of the copies, so that the next command does not change the cells between them.</action>
+      <action dev="jeffjensen" type="fix" issue="23" system="github" due-to="jeffjensen">Do not make a change on the Tables page when the editor first replaces its contents with those of a file that changed, because the change could affect another row or column than the selected one; the status line says so.</action>
+      <action dev="jeffjensen" type="fix" issue="27" system="github" due-to="jeffjensen">Number the rows on the Tables page from 0 instead of 1, as dbUnit and the messages of the editor do.</action>
+      <action dev="jeffjensen" type="fix" issue="29" system="github" due-to="jeffjensen">Keep the selection in its column when a typed value, Delete Rows, or Paste changes the order of the columns, so that the next value or command does not change another column.</action>
+      <action dev="jeffjensen" type="fix" issue="29" system="github" due-to="jeffjensen">Do not report a cancelled edit on the status line when the grid saved the value of a cell and the value changed the order of the columns.</action>
+      <action dev="jeffjensen" type="fix" issue="30" system="github" due-to="jeffjensen">Cancel the edit of a cell when the editor reloads the file and another row, or a row with other values, takes the place of the edited one, so that the value does not go into another row; the status line says so.</action>
+      <action dev="jeffjensen" type="fix" issue="33" system="github" due-to="jeffjensen">Duplicate Rows no longer scrolls the grid back to its first column when it copies whole rows.</action>
+      <action dev="jeffjensen" type="fix" issue="31" system="github" due-to="jeffjensen">Move a comment that follows a row at the end of its line together with that row.</action>
+      <action dev="jeffjensen" type="fix" issue="32" system="github" due-to="jeffjensen">Insert a new row right after the row before it, so that a comment on a line of its own above the next row stays above that row.</action>
     </release>
     <release version="1.0.1" date="Oct 9, 2026" description="Add Eclipse About icon.">
-      <action dev="jeffjensen" type="add" issue="8" system="github" due-to="Jeff Jensen">Add the dbUnit icon to the Eclipse About dialog.</action>
+      <action dev="jeffjensen" type="add" issue="8" system="github" due-to="jeffjensen">Add the dbUnit icon to the Eclipse About dialog.</action>
     </release>
     <release version="1.0.0" date="Oct 6, 2026" description="Initial release: a spreadsheet-like editor for dbUnit flat XML dataset files, published as a signed Eclipse update site.">
-      <action dev="jeffjensen" type="add" issue="2" system="github" due-to="Jeff Jensen">Add the dbUnit Dataset Editor, a spreadsheet-like editor for dbUnit flat XML dataset files.</action>
+      <action dev="jeffjensen" type="add" issue="2" system="github" due-to="jeffjensen">Add the dbUnit Dataset Editor, a spreadsheet-like editor for dbUnit flat XML dataset files.</action>
     </release>
   </body>
 </document>
