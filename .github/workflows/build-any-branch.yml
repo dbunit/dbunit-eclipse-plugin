@@ -3,6 +3,11 @@ name: Build any branch
 on:
   # Adds the manual "Run workflow" button
   workflow_dispatch:
+  schedule:
+    # Mondays 05:00 UTC, on main: latest.target follows the newest Eclipse release, so a new release can
+    # break the build without a push. Each run also renews the nightly artifact, which expires after 90 days.
+    # GitHub disables this workflow after 60 days without activity; enable it again in the Actions tab.
+    - cron: '0 5 * * 1'
   push:
     # Branches only: the release workflow builds and tests a release tag.
     branches: ['**']
@@ -24,7 +29,8 @@ env:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # The weekly build waits for a running build of main, because publish-site.yml does not publish the weekly one.
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
 
 jobs:
   # Builds, runs all tests (UI tests under Xvfb), and assembles the p2 repository against both the
