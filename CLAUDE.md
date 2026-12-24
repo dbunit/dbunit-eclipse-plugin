@@ -173,6 +173,7 @@ The IDocument (text) is the single source of truth: grid edits become minimal te
       - `dev` and `due-to` are GitHub usernames, such as `jeffjensen`, and never the name of a person, such as "Jeff Jensen".
     - Valid entries for the type field are: add, fix, update, remove
     - Keep the release element's `description` attribute a short 1-2 sentence summary of the release's overall themes. Update it only when a new theme is introduced.
+  - Feature documents (requirements, design, decisions, implementation plan, and checklist) follow the rules of [feature-documents.adoc](https://github.com/dbunit/dbunit-claude-plugin/blob/main/plugins/dbunit/references/feature-documents.adoc) in `dbunit-claude-plugin`.
 
 - dbUnit Eclipse Plugin Specific Items:
   - Monitor a branch's CI build result at <https://github.com/dbunit/dbunit-eclipse-plugin/actions/workflows/build-any-branch.yml> for issues to correct.
