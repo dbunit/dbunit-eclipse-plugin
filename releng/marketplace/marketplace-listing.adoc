@@ -13,11 +13,12 @@ Create the listing once (see <<Creating and Updating the Listing>>), then update
 |Name
 |dbUnit Dataset Editor
 
-|Short description (teaser)
-|The opening of the <<Description>>.
-The Marketplace trims the first 200 or so characters of the description into the teaser that it shows in
-lists and search results, so the opening paragraphs are written to work alone.
-If the form has a field for the teaser, enter the first paragraph.
+|Summary (short description, teaser)
+|Edit dbUnit dataset files like a spreadsheet inside the Eclipse IDE.
+
+This is the first paragraph of the <<Description>>, as plain text.
+The Marketplace shows it in lists and search results.
+Without a summary, it shows the first 200 or so characters of the description instead, cut off mid-sentence.
 
 |Logo
 |`src/site/resources/images/dbunit-logo.jpg`, the dbUnit logo of the documentation site.
@@ -135,5 +136,6 @@ normally within 24 hours.
 fresh Eclipse of the oldest supported release (2024-06) and of the latest release, and confirm that Eclipse still
 starts (see the installation risk in `src/site/asciidoc/install.adoc`).
 
-After each release, edit the listing from *My Marketplace*: set the *Version* to the released version, and review
-the description, the Eclipse versions, and the screenshots against the release's entries in `src/changes/changes.xml`.
+After each release, follow the steps of
+https://dbunit.github.io/dbunit-eclipse-plugin/releasing.html#marketplace[Updating the Eclipse Marketplace Listing],
+and review the description against the release's entries in `src/changes/changes.xml`.

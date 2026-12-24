@@ -124,8 +124,59 @@ then confirm https://dbunit.github.io/dbunit-eclipse-plugin/updates/compositeCon
 .. Confirm Eclipse asks to trust the dbUnit PGP key, and not about unsigned content.
 .. Open a flat XML dataset and edit a cell.
 
-. Update the Eclipse Marketplace listing: see `releng/marketplace/marketplace-listing.adoc`.
+. Update the Eclipse Marketplace listing: see <<marketplace>>.
 
+[[marketplace]]
+== Updating the Eclipse Marketplace Listing
+
+The https://marketplace.eclipse.org/content/dbunit-dataset-editor[Marketplace listing] keeps its own copy of
+the version, the description, and the screenshots, so each release needs an update by hand.
+https://github.com/dbunit/dbunit-eclipse-plugin/blob/main/releng/marketplace/marketplace-listing.adoc[marketplace-listing.adoc]
+(`releng/marketplace/marketplace-listing.adoc`) has the values of all fields.
+
+. See what changed since the last release:
++
+----
+git diff --stat eclipse-plugin-1.0.0 eclipse-plugin-1.0.1 -- releng/marketplace src/site/resources/images
+----
+
+. Sign in at https://marketplace.eclipse.org with the Eclipse Foundation account that owns the listing,
+and edit the listing from *My Marketplace*.
+
+. Update these fields; the others change only when `marketplace-listing.adoc` does:
++
+[cols="1,3", options="header"]
+|===
+|Field |What to do
+
+|Version
+|Enter the released version, for example `1.0.1`.
+
+|Description
+|When `marketplace-listing.adoc` changed, paste the HTML of its _Description_ section into the source (HTML) mode
+of the editor.
+
+|Summary (short description)
+|Enter the first paragraph of the description as plain text:
+"Edit dbUnit dataset files like a spreadsheet inside the Eclipse IDE."
+Without a summary, the Marketplace shows the start of the description, cut off after about 200 characters.
+
+|Eclipse versions
+|Select every release from the oldest supported one, 2024-06 (4.32), to the newest one that CI tests.
+The _latest Eclipse release_ job of *Build any branch* tests the release that
+https://download.eclipse.org/releases/latest/ points to, for example 2026-12 (4.42).
+Do not select a release that is not out yet.
+Unselect an old release only after <<minimum-release,raising the minimum>>.
+
+|Screenshots
+|The listing has two, both from `src/site/resources/images/`: `tables-page.png` and `source-page.png`.
+When the diff lists one of them, remove the old image from the listing and upload the new one.
+|===
+
+. Save the listing, then open its public page and confirm that it shows the new version, description,
+and screenshots.
+
+[[minimum-release]]
 == Raising the Minimum Supported Eclipse Release
 
 The baseline target platform (`releng/org.dbunit.eclipse.target/org.dbunit.eclipse.target.target`)
