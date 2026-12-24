@@ -50,6 +50,8 @@ jobs:
     permissions:
       actions: read # downloading the p2 repository artifact of a "Build any branch" run
       contents: read # actions/checkout, and reading the GitHub Release assets
+    outputs:
+      newest-version: ${{ steps.newest.outputs.version }}
     steps:
     - uses: actions/checkout@v7
       with:
@@ -98,6 +100,11 @@ jobs:
         GH_TOKEN: ${{ github.token }}
         REPOSITORY: ${{ github.repository }}
       run: .github/scripts/assemble-update-site.sh target/site target/nightly-repository
+    - name: Find the newest release of the assembled update site
+      id: newest
+      run: |
+        version="$(sed -n "s|.*<child location='releases/\([^']*\)'/>.*|\1|p" target/site/updates/compositeContent.xml | tail -n 1)"
+        echo "version=${version:?The update site has no release}" >> "$GITHUB_OUTPUT"
     - name: Upload Pages artifact
       uses: actions/upload-pages-artifact@v5
       with:
@@ -106,7 +113,7 @@ jobs:
   deploy:
     needs: build-site
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     permissions:
       pages: write
       id-token: write
@@ -117,3 +124,18 @@ jobs:
     - name: Deploy to GitHub Pages
       id: deployment
       uses: actions/deploy-pages@v5
+    # GitHub Pages can serve the previous files for about 10 minutes after a deployment.
+    - name: Check that the live update site lists the newest release
+      env:
+        PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        VERSION: ${{ needs.build-site.outputs.newest-version }}
+      run: |
+        url="${PAGE_URL%/}/updates/compositeContent.xml"
+        for _ in $(seq 1 24); do
+          if curl -fsSL "$url" | grep -F "'releases/${VERSION}'"; then
+            exit 0
+          fi
+          sleep 30
+        done
+        echo "::error::$url does not list releases/${VERSION} 12 minutes after the deployment."
+        exit 1

@@ -155,9 +155,9 @@ mvnw -B org.eclipse.tycho:tycho-versions-plugin:set-version -DnewVersion=1.0.1-S
 git push origin main
 ----
 
-. Watch https://github.com/dbunit/dbunit-eclipse-plugin/actions/workflows/publish-site.yml,
-then confirm https://dbunit.github.io/dbunit-eclipse-plugin/updates/compositeContent.xml lists
-`releases/1.0.0`.
+. Watch https://github.com/dbunit/dbunit-eclipse-plugin/actions/workflows/publish-site.yml.
+It succeeds only when https://dbunit.github.io/dbunit-eclipse-plugin/updates/compositeContent.xml lists
+the newest release.
 
 . Close the milestone of the release at https://github.com/dbunit/dbunit-eclipse-plugin/milestones.
 
