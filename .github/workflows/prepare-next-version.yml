@@ -1,0 +1,87 @@
+name: Prepare next development version
+
+# After a release, opens a pull request that sets the next SNAPSHOT version in the poms, the bundles, the
+# feature, and changes.xml. It is a workflow of its own, not a job of the release workflow, so that its
+# failure does not keep the update site from being published, and so that you can run it again.
+
+on:
+  # zizmor: ignore[dangerous-triggers]
+  # workflow_run is used safely: the job requires a successful run from this repository, and it checks
+  # out main - never a triggering ref, so never fork-controlled code.
+  workflow_run:
+    workflows: ["Release to Eclipse update site"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      next-version:
+        description: "Next version X.Y.Z, without -SNAPSHOT. Empty after a release: the next open milestone."
+        required: false
+        type: string
+      dry-run:
+        description: "Only show the changes, without a pull request"
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: prepare-next-version
+  cancel-in-progress: false
+
+jobs:
+  next-version:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      actions: write # start "Build any branch" on the new branch
+      contents: write # push the new branch
+      issues: read # read the milestones
+      pull-requests: write # open the pull request
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPOSITORY: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+
+      - uses: ./.github/actions/jdk-setup
+
+      - name: Set the next version
+        id: version
+        env:
+          NEXT_VERSION: ${{ inputs.next-version }}
+        run: |
+          .github/scripts/prepare-next-version.sh ${NEXT_VERSION:+"$NEXT_VERSION"}
+          git diff
+
+      - name: Open the pull request
+        if: steps.version.outputs.next != '' && !inputs.dry-run
+        env:
+          NEXT: ${{ steps.version.outputs.next }}
+        run: |
+          branch="build/set-version-${NEXT}"
+          title="build: Set project version to ${NEXT}-SNAPSHOT"
+          url="$(gh pr list --repo "$REPOSITORY" --head "$branch" --state open --json url --jq '.[0].url // empty')"
+          if [ -n "$url" ]; then
+            echo "::notice::The pull request is already open: $url"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --create "$branch"
+          git commit --all --message "$title" \
+              --message "* Set the version of the poms, bundles, feature, and changes.xml."
+          gh auth setup-git
+          # An earlier run can have left the branch without a pull request; this run replaces it.
+          git push --force origin "$branch"
+          # Before the pull request: a rerun stops at an open pull request, which then already has its build.
+          gh workflow run build-any-branch.yml --repo "$REPOSITORY" --ref "$branch"
+          url="$(gh pr create --repo "$REPOSITORY" --base main --head "$branch" --title "$title" --label "type: build" \
+              --body "The *Prepare next development version* workflow opened this pull request. GitHub runs its checks only after you approve them, so the workflow started *Build any branch* on the branch: https://github.com/${REPOSITORY}/actions/workflows/build-any-branch.yml?query=branch%3A${branch}. Approve the checks, and merge this pull request when they and that build are green.")"
+          echo "$url" | tee -a "$GITHUB_STEP_SUMMARY"

@@ -18,6 +18,9 @@ reviews:
     base_branches:
       - main
       - "releases/.*"
+    # The pull request that sets the next version after a release: a script made all of its changes.
+    ignore_title_keywords:
+      - "build: Set project version to"
   path_filters:
     - "!**/target/**"
     - "!.jackknife/**"
@@ -133,9 +136,10 @@ reviews:
         of the release's overall themes and changes only when a new theme is introduced.
     - path: ".github/**"
       instructions: >-
-        actionlint and zizmor (workflow security) run here as the "Lint workflows" CI job, on
-        pull requests that touch .github/ and on a weekly schedule; zizmor's policy lives in
-        .github/zizmor.yml. The one script, .github/scripts/assemble-update-site.sh, is bash under
+        actionlint, ShellCheck, zizmor (workflow security), and the pytest tests of
+        .github/scripts run here as the "Lint workflows" CI workflow, on pull requests that touch
+        .github/ or a shell script and on a weekly schedule; zizmor's policy lives in
+        .github/zizmor.yml. The scripts in .github/scripts are Python, or bash under
         "set -euo pipefail". The `# zizmor: ignore[...]` suppressions, the tag-pinned first-party
         `actions/*` refs, and the workspace-relative `./.github/actions/...` action syntax are
         deliberate policy — do not re-raise them in prose review.

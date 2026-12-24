@@ -1,0 +1,94 @@
+"""Tests of changes_release.py. Run them from the repository root: pytest .github/scripts"""
+
+import pytest
+
+import changes_release
+from changes_release import ChangesError
+
+RELEASED = """<?xml version="1.0"?>
+<document xmlns="http://maven.apache.org/changes/2.0.0">
+  <body>
+    <release version="1.1.0" date="Dec 24, 2026" description="Move rows &gt; columns -> tables.">
+      <action dev="jeffjensen" type="add" issue="18" system="github">Move columns.</action>
+    </release>
+    <release version="1.0.1" date="Oct 9, 2026" description="Add an icon.">
+      <action dev="jeffjensen" type="add" issue="8" system="github">Add the icon.</action>
+    </release>
+  </body>
+</document>
+"""
+ENTRY = """    <release version="1.2.0-SNAPSHOT" date="TBD" description="">
+    </release>
+"""
+FIRST_RELEASE = '    <release version="1.1.0"'
+UNRELEASED = RELEASED.replace(FIRST_RELEASE, ENTRY + FIRST_RELEASE)
+
+
+def with_crlf(text):
+    return text.replace("\n", "\r\n")
+
+
+def test_add_when_all_versions_are_released_inserts_the_entry_first():
+    assert changes_release.add(RELEASED, "1.2.0") == UNRELEASED
+
+
+def test_add_when_the_file_has_crlf_line_ends_keeps_them():
+    assert changes_release.add(with_crlf(RELEASED), "1.2.0") == with_crlf(UNRELEASED)
+
+
+def test_add_when_a_version_is_unreleased_fails():
+    with pytest.raises(ChangesError, match="already has the unreleased version 1.2.0-SNAPSHOT"):
+        changes_release.add(UNRELEASED, "1.3.0")
+
+
+def test_add_when_the_version_is_released_fails():
+    with pytest.raises(ChangesError, match="already has the release 1.1.0"):
+        changes_release.add(RELEASED, "1.1.0")
+
+
+def test_add_when_the_file_is_not_xml_fails():
+    with pytest.raises(ChangesError, match="not valid XML"):
+        changes_release.add(RELEASED.replace("</body>", ""), "1.2.0")
+
+
+def test_rename_when_the_version_is_unreleased_changes_only_its_name():
+    expected = UNRELEASED.replace("1.2.0-SNAPSHOT", "1.3.0-SNAPSHOT")
+    assert changes_release.rename(UNRELEASED, "1.2.0", "1.3.0") == expected
+
+
+def test_rename_when_the_new_version_is_released_fails():
+    with pytest.raises(ChangesError, match="already has the release 1.1.0"):
+        changes_release.rename(UNRELEASED, "1.2.0", "1.1.0")
+
+
+def test_rename_when_a_comment_has_the_same_release_fails():
+    commented = UNRELEASED.replace("  <body>", '  <!-- <release version="1.2.0-SNAPSHOT" date="TBD"> -->\n  <body>')
+    with pytest.raises(ChangesError, match="The edit gave the releases"):
+        changes_release.rename(commented, "1.2.0", "1.3.0")
+
+
+def test_rename_when_the_version_is_released_fails():
+    with pytest.raises(ChangesError, match="no release 1.1.0-SNAPSHOT"):
+        changes_release.rename(RELEASED, "1.1.0", "1.2.0")
+
+
+def test_main_when_the_file_has_crlf_line_ends_writes_them(tmp_path):
+    file = tmp_path / "changes.xml"
+    file.write_bytes(with_crlf(RELEASED).encode("utf-8"))
+    changes_release.main(["--file", str(file), "add", "1.2.0"])
+    assert file.read_bytes() == with_crlf(UNRELEASED).encode("utf-8")
+
+
+def test_main_when_the_step_does_not_fit_fails_and_keeps_the_file(tmp_path):
+    file = tmp_path / "changes.xml"
+    file.write_bytes(UNRELEASED.encode("utf-8"))
+    with pytest.raises(SystemExit, match="ERROR: .*already has the unreleased version"):
+        changes_release.main(["--file", str(file), "add", "1.3.0"])
+    assert file.read_bytes() == UNRELEASED.encode("utf-8")
+
+
+def test_main_when_the_version_is_a_snapshot_fails():
+    with pytest.raises(SystemExit) as error:
+        changes_release.main(["add", "1.2.0-SNAPSHOT"])
+    # The exit code of a wrong argument; an error in changes.xml gives a text.
+    assert error.value.code == 2
