@@ -37,6 +37,12 @@ jobs:
   # baseline (oldest supported) and the latest Eclipse release target platforms.
   build:
     name: Build and test (${{ matrix.target.name }})
+    # A pull request from a branch of this repository skips this job, because the push run built the branch.
+    # That run does not build the merge with main, and a last push of only documentation has none: look at the
+    # newest push run before a merge. A pull request from a fork has no push run here, so it runs.
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
