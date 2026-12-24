@@ -162,6 +162,7 @@ The IDocument (text) is the single source of truth: grid edits become minimal te
   - changes.xml file (`src/changes/changes.xml`)
     - Always create and commit changes.xml updates with the corresponding feature or bug changes.
     - Add changes.xml updates at the bottom of the list.
+    - After every edit, rebase, and merge of the file, run `./mvnw -N changes:changes-validate -Dchanges.validate.failed=true`.  Git can merge one `<action>` into another without a conflict; such a file still parses as XML, and without the property the goal only warns.
     - Ensure each changes.xml entry has these attributes populated and ask when unknown: dev, type, issue, system="github", and due-to
       - `dev` and `due-to` are GitHub usernames, such as `jeffjensen`, and never the name of a person, such as "Jeff Jensen".
     - Valid entries for the type field are: add, fix, update, remove
