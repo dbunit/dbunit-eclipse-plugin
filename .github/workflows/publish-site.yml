@@ -76,6 +76,20 @@ jobs:
           echo "::warning::main has no successful build yet; publishing without a nightly build."
           exit 0
         fi
+        # GitHub deletes the artifact after 90 days, and then does not list it either. Only that case
+        # publishes without a nightly build: a younger build without the artifact, or a failure of the
+        # download, stops the run, so that it does not remove the nightly site.
+        artifact="$(gh api --paginate "repos/${REPOSITORY}/actions/runs/${run_id}/artifacts?name=p2-repository" \
+            --jq '.artifacts[] | select(.expired | not) | .id')"
+        if [ -z "$artifact" ]; then
+          created="$(gh run view "$run_id" --repo "$REPOSITORY" --json createdAt --jq .createdAt)"
+          if [ "$(date -ud "$created" +%s)" -gt "$(date -ud '90 days ago' +%s)" ]; then
+            echo "::error::Run $run_id has no p2-repository artifact, although it is less than 90 days old."
+            exit 1
+          fi
+          echo "::warning::The p2 repository of run $run_id has expired; publishing without a nightly build."
+          exit 0
+        fi
         gh run download "$run_id" --repo "$REPOSITORY" --name p2-repository --dir target/nightly-repository
     - name: Assemble the update site from all GitHub Releases and the nightly build
       env:
