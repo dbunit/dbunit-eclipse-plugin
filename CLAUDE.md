@@ -122,6 +122,7 @@ The IDocument (text) is the single source of truth: grid edits become minimal te
     - Always create and commit changes.xml updates with the corresponding feature or bug changes.
     - Add changes.xml updates at the bottom of the list.
     - Ensure each changes.xml entry has these attributes populated and ask when unknown: dev, type, issue, system="github", and due-to
+      - `dev` and `due-to` are GitHub usernames, such as `jeffjensen`, and never the name of a person, such as "Jeff Jensen".
     - Valid entries for the type field are: add, fix, update, remove
     - Keep the release element's `description` attribute a short 1-2 sentence summary of the release's overall themes. Update it only when a new theme is introduced.
 
