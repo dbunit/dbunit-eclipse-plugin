@@ -5,6 +5,7 @@ Reads and edits the release elements of src/changes/changes.xml.
 Usage:
     changes_release.py add 1.2.0           Adds the unreleased version 1.2.0-SNAPSHOT as the first release.
     changes_release.py rename 1.2.0 1.3.0  Renames the unreleased version 1.2.0-SNAPSHOT to 1.3.0-SNAPSHOT.
+    changes_release.py prep 1.2.0          Names 1.2.0-SNAPSHOT 1.2.0, and sets its date to today.
     changes_release.py check 1.2.0         Checks that 1.2.0 has all that a release needs.
     changes_release.py notes 1.2.0         Prints the release notes of 1.2.0 as Markdown.
 
@@ -100,6 +101,19 @@ def rename(text, old_version, new_version):
     return verified(new_text, [new_name if old == old_name else old for old in old_versions])
 
 
+def prep(text, version, date):
+    """Gives the release its final version and its date, and checks that it is complete."""
+    old_versions = versions(text)
+    old_name = version + SNAPSHOT
+    if old_name in old_versions:
+        text = set_attribute(text, old_name, "version", version)
+    # strftime("%d") pads the day with a zero.
+    text = set_attribute(text, version, "date", f"{date:%b} {date.day}, {date.year}")
+    new_text = verified(text, [version if old == old_name else old for old in old_versions])
+    check(new_text, version)
+    return new_text
+
+
 def is_date(value):
     try:
         datetime.datetime.strptime(value, DATE_FORMAT)
@@ -171,6 +185,9 @@ def parse_arguments(arguments):
     rename_command.add_argument("version", type=version_argument)
     rename_command.add_argument("new_version", type=version_argument)
 
+    prep_command = commands.add_parser("prep", help="give a release its final version and its date")
+    prep_command.add_argument("version", type=version_argument)
+
     check_command = commands.add_parser("check", help="check that a release is complete")
     check_command.add_argument("version", type=version_argument)
 
@@ -194,6 +211,8 @@ def main(arguments=None):
             return
         if options.command == "add":
             new_text = add(text, options.version)
+        elif options.command == "prep":
+            new_text = prep(text, options.version, datetime.date.today())
         else:
             new_text = rename(text, options.version, options.new_version)
     except ChangesError as error:

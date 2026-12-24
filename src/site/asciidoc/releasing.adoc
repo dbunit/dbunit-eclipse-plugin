@@ -75,30 +75,42 @@ Then confirm `releng/org.dbunit.eclipse.repository/target/repository/artifacts.x
 
 == Release Steps
 
-. Confirm the latest *Build any branch* run on `main` is green for both target platforms.
+. Confirm that the release element of `src/changes/changes.xml` is complete: its description names the themes of
+the release, and its actions match the closed issues of the release's
+https://github.com/dbunit/dbunit-eclipse-plugin/milestones[milestone].
+Commit and push a correction before the next step.
 
-. Update the root `pom.xml` `<project.build.outputTimestamp>` property to the current UTC time,
+. Confirm the latest *Build any branch* run on `main` is green for both target platforms.
+Wait for a run that is still in progress: the release workflow refuses a release whose timestamp is older than
+the end of that run.
+
+. Prepare the release on `main` with this script, which on Windows runs in Git Bash:
++
+----
+releng/release-prep.sh
+----
++
+It sets the timestamp and the `changes.xml` release, runs the checks of the release workflow, builds and tests,
+commits "release: Prep 1.0.0", runs the checks again, and tags the commit.
+It pushes nothing, and it takes its changes back when a step fails.
++
+To prepare the release by hand instead:
+
+.. Update the root `pom.xml` `<project.build.outputTimestamp>` property to the current UTC time,
 for example `2026-10-15T14:30:00Z`.
 It becomes the qualifier of every bundle and feature version (`1.0.0.v20261015-1430`).
 Use the real time, not midnight: Eclipse would treat a release from midnight as older than a nightly build
 of the same day.
 Keep the `1.0.0-SNAPSHOT` version (see <<Overview>>).
-
-. Update the release element of `src/changes/changes.xml`:
-.. Remove `-SNAPSHOT` from the version: `1.0.0-SNAPSHOT` becomes `1.0.0`.
-.. Set the date to today, for example `Oct 15, 2026`.
-.. Confirm that the description names the themes of the release, and that the actions match the closed issues of
-the release's https://github.com/dbunit/dbunit-eclipse-plugin/milestones[milestone].
-
-. Build and test locally:
+.. In `src/changes/changes.xml`, remove `-SNAPSHOT` from the version of the release, and set its date to today,
+for example `Oct 15, 2026`.
+.. Build and test locally:
 +
 ----
 mvnw clean verify
 ----
-
-. Commit the files "release: Prep 1.0.0".
-
-. Tag the commit; prefix the release number with "eclipse-plugin-":
+.. Commit the files "release: Prep 1.0.0".
+.. Tag the commit; prefix the release number with "eclipse-plugin-":
 +
 ----
 git tag eclipse-plugin-1.0.0
@@ -117,18 +129,16 @@ With `--atomic`, GitHub refuses the tag too when it refuses the push of `main`.
 . Watch https://github.com/dbunit/dbunit-eclipse-plugin/actions/workflows/release.yml.
 The GitHub Release is created last, so a failed build or test has published nothing.
 If it fails:
-.. Fix the cause on `main` in a new commit.
-Set `project.build.outputTimestamp` to the current UTC time in it, because it must be later than the build of
-the failed commit.
-The version is still `1.0.0-SNAPSHOT`, so the fixed commit is released under the same tag.
-.. Move the tag to the fixed commit, locally and on GitHub, and push both:
+.. Fix the cause on `main` in a new commit, push it, and wait until its *Build any branch* run ends.
+.. Delete the tag, locally and on GitHub:
 +
 ----
 git tag -d eclipse-plugin-1.0.0
 git push origin :refs/tags/eclipse-plugin-1.0.0
-git tag eclipse-plugin-1.0.0
-git push origin main eclipse-plugin-1.0.0
 ----
+.. Prepare the release again with `releng/release-prep.sh`, and push the commit and the tag together as before.
+The version is still `1.0.0-SNAPSHOT`, so the script releases the fixed commit under the same tag.
+To prepare it by hand, set the timestamp again too: it must be later than the build of the failed commit.
 
 . After the release workflow succeeds, the *Prepare next development version* workflow
 (`.github/workflows/prepare-next-version.yml`) opens the pull request

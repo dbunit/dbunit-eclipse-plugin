@@ -57,6 +57,10 @@ case "${arguments}" in
     sed -i "s|${version}|${new}|" pom.xml
     [ -f "${ANSWERS}/keep-manifest" ] || sed -i "s|${version%-SNAPSHOT}|${new%-SNAPSHOT}|" META-INF/MANIFEST.MF
     ;;
+  "clean verify")
+    echo built >> "${ANSWERS}/builds"
+    if [ -f "${ANSWERS}/build.sh" ]; then . "${ANSWERS}/build.sh"; fi
+    ;;
   *) echo "The stub of mvnw does not know: ${arguments}" >&2; exit 2 ;;
 esac
 """
