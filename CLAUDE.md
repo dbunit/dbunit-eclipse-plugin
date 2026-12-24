@@ -177,6 +177,7 @@ The IDocument (text) is the single source of truth: grid edits become minimal te
 
 - dbUnit Eclipse Plugin Specific Items:
   - Monitor a branch's CI build result at <https://github.com/dbunit/dbunit-eclipse-plugin/actions/workflows/build-any-branch.yml> for issues to correct.
+  - A push publishes the documentation site from main only, so check a branch's site changes with a local build (`./mvnw -N clean site`).  After the merge, monitor the build result at <https://github.com/dbunit/dbunit-eclipse-plugin/actions/workflows/publish-site.yml> for issues to correct.
   - When adding or adapting a step of a CI workflow, run the exact command of every changed step locally first.  A step that only fills a cache or resolves dependencies can run tests too, and fail the job.
   - Keep `org.dbunit.eclipse.dataset.core` free of UI dependencies (no `org.eclipse.ui*`, `org.eclipse.swt`, `org.eclipse.jface` other than `org.eclipse.jface.text` types from the `org.eclipse.text` bundle).
   - All SWT access happens on the UI thread; dispose every Color, Font, Image, and Cursor you create (prefer `JFaceResources`/`LocalResourceManager`).
