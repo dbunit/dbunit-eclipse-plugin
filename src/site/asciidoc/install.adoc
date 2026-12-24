@@ -28,6 +28,7 @@ with newer ones from its other update sites (see <<install-risk>>).
 . Review the items to install, then *Next*.
 . Accept the license (GNU LGPL 2.1), then *Finish*.
 . When Eclipse asks whether to trust the signed content, check the *dbUnit* PGP key, then *Trust Selected*.
+The fingerprint of the key is `52A1 46CB 5DA6 BA45 48B3 1D70 44AE 6BD1 2A53 C331`.
 . Restart Eclipse when prompted.
 
 The update site is self-contained: the feature includes the Eclipse Nebula NatTable grid widget
