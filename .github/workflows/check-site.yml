@@ -1,0 +1,55 @@
+name: Check documentation site
+
+# Builds the documentation site for a pull request, without publishing it. "Build any branch" ignores the
+# documentation, and "Publish site and update site to GitHub Pages" runs only after the merge.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      # It has the versions of the plugins that generate the site.
+      - 'pom.xml'
+      - 'src/changes/**'
+      - 'src/site/**'
+      - '**/*.adoc'
+      - '**/*.md'
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/jdk-setup
+        with:
+          # The same small cache as in publish-site.yml: the site needs no Eclipse target platform.
+          cache-dependency-path: |
+            pom.xml
+            .mvn/wrapper/maven-wrapper.properties
+
+      - name: Validate changes.xml and generate the Maven site
+        run: |
+          set -o pipefail
+          ./mvnw -e -B -N changes:changes-validate -Dchanges.validate.failed=true site | tee site.log
+
+      # The site goal passes on an error in a page: Asciidoctor only logs it.
+      - name: Check the pages for errors
+        run: |
+          if grep -E 'asciidoctor: (WARN|ERROR)|Fallback behaviour for node' site.log; then
+            echo "::error::The pages have the errors above."
+            exit 1
+          fi
+
+      - name: Check the links of the site
+        run: python3 .github/scripts/check_site_links.py target/site

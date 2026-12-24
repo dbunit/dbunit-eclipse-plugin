@@ -17,6 +17,7 @@ rules:
       # Jul 2026). The workspace-relative `./...` form is used deliberately
       # until that syntax has settled; revisit and switch over later.
       - build-any-branch.yml
+      - check-site.yml
       - prepare-next-version.yml
       - publish-site.yml
       - release.yml
