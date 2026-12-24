@@ -173,6 +173,10 @@ The IDocument (text) is the single source of truth: grid edits become minimal te
     - Ensure each changes.xml entry has these attributes populated and ask when unknown: dev, type, issue, system="github", and due-to
       - `dev` and `due-to` are GitHub usernames, such as `jeffjensen`, and never the name of a person, such as "Jeff Jensen".
     - Valid entries for the type field are: add, fix, update, remove
+    - Credit each change to the person who made it, the same in three places: the commit's author, the entry's `due-to`, and the GitHub issue's assignee.
+      - `due-to` is the GitHub login of whoever made the change, a contributor or a committer.
+      - `dev` is the committer who brought the change in: the author's own login when the author is a committer, otherwise the login of the committer who applied it.
+      - A commit made with an AI agent has the person who runs the agent as its author and the agent in a `Co-Authored-By:` trailer.  The agent is never the author, `dev`, `due-to`, or assignee.
     - Keep the release element's `description` attribute a short 1-2 sentence summary of the release's overall themes. Update it only when a new theme is introduced.
   - Feature documents (requirements, design, decisions, implementation plan, and checklist) follow the rules of [feature-documents.adoc](https://github.com/dbunit/dbunit-claude-plugin/blob/main/plugins/dbunit/references/feature-documents.adoc) in `dbunit-claude-plugin`.
 
