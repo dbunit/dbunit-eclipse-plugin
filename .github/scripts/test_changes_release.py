@@ -72,6 +72,25 @@ def test_rename_when_the_version_is_released_fails():
         changes_release.rename(RELEASED, "1.1.0", "1.2.0")
 
 
+def test_check_when_the_release_is_complete_passes():
+    changes_release.check(RELEASED, "1.1.0")
+
+
+def test_check_when_the_release_is_incomplete_names_every_problem():
+    incomplete = UNRELEASED.replace("1.2.0-SNAPSHOT", "1.2.0")
+    with pytest.raises(ChangesError) as raised:
+        changes_release.check(incomplete, "1.2.0")
+    assert str(raised.value) == (
+        "The release 1.2.0 is not complete: the date 'TBD' is not one like 'Oct 9, 2026', "
+        "the description is empty, it has no actions."
+    )
+
+
+def test_check_when_the_version_is_still_a_snapshot_fails():
+    with pytest.raises(ChangesError, match="no release 1.2.0, only 1.2.0-SNAPSHOT, 1.1.0, 1.0.1"):
+        changes_release.check(UNRELEASED, "1.2.0")
+
+
 def test_main_when_the_file_has_crlf_line_ends_writes_them(tmp_path):
     file = tmp_path / "changes.xml"
     file.write_bytes(with_crlf(RELEASED).encode("utf-8"))

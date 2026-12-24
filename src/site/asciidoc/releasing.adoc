@@ -12,8 +12,16 @@ A release publishes the plugin's p2 repository (Eclipse update site) in two plac
   holds each release's repository.
 
 Pushing the tag starts the *Release to Eclipse update site* workflow (`.github/workflows/release.yml`):
-it verifies the tag matches the POM version, builds and tests the tagged commit, PGP-signs the p2
+it verifies that the tagged commit is ready to be released, builds and tests it, PGP-signs the p2
 repository, and creates the GitHub Release.
+The first of these steps, `.github/scripts/verify-release.sh`, stops the release before anything is built when:
+
+* the tag does not match the POM version;
+* the commit is not on `main`;
+* the release in `changes.xml` has no date, description, or actions, or still has `-SNAPSHOT` in its version;
+* `project.build.outputTimestamp` is not a UTC time like `2026-10-15T14:30:00Z`, or is not later than the end of
+every successful build of another commit of `main`, a newer commit included.
+
 When it succeeds, the *Publish site and update site to GitHub Pages* workflow
 (`.github/workflows/publish-site.yml`) rebuilds the whole Pages site from the documentation and the
 assets of all GitHub Releases, and deploys it.
@@ -25,6 +33,8 @@ root POM's `project.build.outputTimestamp`, which the release prep sets to the r
 The released versions (`1.0.0.v20261015-1430`) are then newer than every earlier CI and nightly build
 of 1.0.0, which use their build time as the qualifier, so Eclipse offers the release as an update;
 and building the tag again reproduces the same versions.
+Only the nightly builds of `main` are newer, until `main` has the next version.
+Eclipse offers their users the next version, not the release.
 A plain `1.0.0` version would give bundles without a qualifier, which Eclipse orders below every
 `1.0.0.v...` build, so the release workflow refuses it.
 
@@ -105,6 +115,8 @@ With `--atomic`, GitHub refuses the tag too when it refuses the push of `main`.
 The GitHub Release is created last, so a failed build or test has published nothing.
 If it fails:
 .. Fix the cause on `main` in a new commit.
+Set `project.build.outputTimestamp` to the current UTC time in it, because it must be later than the build of
+the failed commit.
 The version is still `1.0.0-SNAPSHOT`, so the fixed commit is released under the same tag.
 .. Move the tag to the fixed commit, locally and on GitHub, and push both:
 +
