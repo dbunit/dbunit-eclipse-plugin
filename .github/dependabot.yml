@@ -2,7 +2,7 @@ version: 2
 updates:
   # -----------------------------------------------------------------------
   # Maven dependencies and plugins (including the Tycho version property)
-  # - weekly, grouped to reduce changes.xml churn.
+  # - weekly, grouped so that related updates arrive in one pull request.
   # A 7-day cooldown lets a bad or compromised release be yanked first.
   # Eclipse release and NatTable p2 repository URLs in the .target files
   # are not Maven coordinates; update those by hand.
