@@ -12,6 +12,9 @@ import pytest
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 POM = """<project>
   <version>1.2.0-SNAPSHOT</version>
+  <properties>
+    <project.build.outputTimestamp>2026-12-24T14:00:00Z</project.build.outputTimestamp>
+  </properties>
 </project>
 """
 MANIFEST = "Bundle-Version: 1.2.0.qualifier\n"
@@ -33,6 +36,7 @@ set -euo pipefail
 case "$1 $2" in
   "release list") answer="${ANSWERS}/releases.json" ;;
   "api --paginate") answer="${ANSWERS}/milestones.json" ;;
+  "run list") answer="${ANSWERS}/runs.json" ;;
   *) echo "The stub of gh does not know: $*" >&2; exit 2 ;;
 esac
 [ -f "${answer}" ] || { echo "To get started with GitHub CLI, please run: gh auth login" >&2; exit 4; }
@@ -45,6 +49,9 @@ version="$(sed -n 's|^  <version>\(.*\)</version>$|\1|p' pom.xml)"
 arguments="$*"
 case "${arguments}" in
   *-Dexpression=project.version*) printf %s "${version}" ;;
+  *-Dexpression=project.build.outputTimestamp*)
+    sed -n 's|^    <project.build.outputTimestamp>\(.*\)</project.build.outputTimestamp>$|\1|p' pom.xml
+    ;;
   *:set-version*)
     new="${arguments##*-DnewVersion=}"
     sed -i "s|${version}|${new}|" pom.xml

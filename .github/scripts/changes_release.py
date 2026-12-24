@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """
-Edits the release elements of src/changes/changes.xml.
+Checks and edits the release elements of src/changes/changes.xml.
 
 Usage:
     changes_release.py add 1.2.0           Adds the unreleased version 1.2.0-SNAPSHOT as the first release.
     changes_release.py rename 1.2.0 1.3.0  Renames the unreleased version 1.2.0-SNAPSHOT to 1.3.0-SNAPSHOT.
+    changes_release.py check 1.2.0         Checks that 1.2.0 has all that a release needs.
 
-The script changes only the text of the element, so the formatting and the line ends of the file stay.
+An edit changes only the text of the element, so the formatting and the line ends of the file stay.
 """
 
 import argparse
+import datetime
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -18,6 +20,7 @@ NAMESPACE = {"c": "http://maven.apache.org/changes/2.0.0"}
 SNAPSHOT = "-SNAPSHOT"
 # The rest of a start tag; a quoted value can contain ">".
 ATTRIBUTES = r'(?:[^>"]|"[^"]*")*'
+DATE_FORMAT = "%b %d, %Y"
 
 
 class ChangesError(Exception):
@@ -35,6 +38,14 @@ def releases(text):
 
 def versions(text):
     return [release.get("version") for release in releases(text)]
+
+
+def find(text, version):
+    """Returns the element of one release."""
+    for release in releases(text):
+        if release.get("version") == version:
+            return release
+    raise ChangesError(f"The file has no release {version}, only {', '.join(versions(text))}.")
 
 
 def verified(text, expected_versions):
@@ -86,6 +97,29 @@ def rename(text, old_version, new_version):
     return verified(new_text, [new_name if old == old_name else old for old in old_versions])
 
 
+def is_date(value):
+    try:
+        datetime.datetime.strptime(value, DATE_FORMAT)
+    except ValueError:
+        return False
+    return True
+
+
+def check(text, version):
+    """Raises an error that names everything that the release lacks."""
+    release = find(text, version)
+    problems = []
+    date = release.get("date", "")
+    if not is_date(date):
+        problems.append(f"the date '{date}' is not one like 'Oct 9, 2026'")
+    if not release.get("description", "").strip():
+        problems.append("the description is empty")
+    if not release.findall("c:action", NAMESPACE):
+        problems.append("it has no actions")
+    if problems:
+        raise ChangesError(f"The release {version} is not complete: {', '.join(problems)}.")
+
+
 def version_argument(value):
     if re.fullmatch(r"\d+\.\d+\.\d+", value) is None:
         raise argparse.ArgumentTypeError(f"'{value}' is not an X.Y.Z version")
@@ -93,7 +127,7 @@ def version_argument(value):
 
 
 def parse_arguments(arguments):
-    parser = argparse.ArgumentParser(description="Edits the release elements of changes.xml.")
+    parser = argparse.ArgumentParser(description="Checks and edits the release elements of changes.xml.")
     parser.add_argument("--file", default="src/changes/changes.xml", help="the changes.xml file")
     commands = parser.add_subparsers(dest="command", required=True)
 
@@ -103,6 +137,9 @@ def parse_arguments(arguments):
     rename_command = commands.add_parser("rename", help="rename the unreleased version")
     rename_command.add_argument("version", type=version_argument)
     rename_command.add_argument("new_version", type=version_argument)
+
+    check_command = commands.add_parser("check", help="check that a release is complete")
+    check_command.add_argument("version", type=version_argument)
     return parser.parse_args(arguments)
 
 
@@ -112,6 +149,9 @@ def main(arguments=None):
     with open(options.file, encoding="utf-8", newline="") as file:
         text = file.read()
     try:
+        if options.command == "check":
+            check(text, options.version)
+            return
         if options.command == "add":
             new_text = add(text, options.version)
         else:
