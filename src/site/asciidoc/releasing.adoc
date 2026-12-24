@@ -63,9 +63,15 @@ Then confirm `releng/org.dbunit.eclipse.repository/target/repository/artifacts.x
 . Update the root `pom.xml` `<project.build.outputTimestamp>` property to the current UTC time,
 for example `2026-10-15T14:30:00Z`.
 It becomes the qualifier of every bundle and feature version (`1.0.0.v20261015-1430`).
+Use the real time, not midnight: Eclipse would treat a release from midnight as older than a nightly build
+of the same day.
 Keep the `1.0.0-SNAPSHOT` version (see <<Overview>>).
 
-. Update `src/changes/changes.xml`: confirm the release version and set the release date to today.
+. Update the release element of `src/changes/changes.xml`:
+.. Confirm the version, without `-SNAPSHOT`, for example `1.0.0`.
+.. Set the date to today, for example `Oct 15, 2026`.
+.. Confirm that the description names the themes of the release, and that the actions match the closed issues of
+the release's https://github.com/dbunit/dbunit-eclipse-plugin/milestones[milestone].
 
 . Build and test locally:
 +
@@ -81,11 +87,15 @@ mvnw clean verify
 git tag eclipse-plugin-1.0.0
 ----
 
-. Push the commit and the tag:
+. Push the commit and the tag together:
 +
 ----
-git push origin main eclipse-plugin-1.0.0
+git push --atomic origin main eclipse-plugin-1.0.0
 ----
++
+The tag starts the release, which publishes without another question when its build passes, unless the `release`
+environment has required reviewers.
+With `--atomic`, GitHub refuses the tag too when it refuses the push of `main`.
 
 . Watch https://github.com/dbunit/dbunit-eclipse-plugin/actions/workflows/release.yml.
 The GitHub Release is created last, so a failed build or test has published nothing.
@@ -102,7 +112,7 @@ git push origin main eclipse-plugin-1.0.0
 ----
 
 . After the release workflow succeeds, prepare the next development version:
-.. Set the next SNAPSHOT version:
+.. Set the next SNAPSHOT version, which is the version of the next open milestone:
 +
 ----
 mvnw -B org.eclipse.tycho:tycho-versions-plugin:set-version -DnewVersion=1.0.1-SNAPSHOT
@@ -117,6 +127,8 @@ git push origin main
 . Watch https://github.com/dbunit/dbunit-eclipse-plugin/actions/workflows/publish-site.yml,
 then confirm https://dbunit.github.io/dbunit-eclipse-plugin/updates/compositeContent.xml lists
 `releases/1.0.0`.
+
+. Close the milestone of the release at https://github.com/dbunit/dbunit-eclipse-plugin/milestones.
 
 . Verify the published update site in a fresh Eclipse installation of the oldest supported release
 (2024-06) and of the latest release:
