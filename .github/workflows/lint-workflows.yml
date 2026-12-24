@@ -49,6 +49,19 @@ jobs:
       - name: Check the shell scripts
         run: git ls-files -z -- '*.sh' | xargs -0 -t shellcheck
 
+  script-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # Pinned, like zizmor below. pipx, and the jq that the tests need, are preinstalled on ubuntu-latest.
+      - name: Test the scripts
+        run: pipx run pytest==9.2.0 .github/scripts
+
   zizmor:
     runs-on: ubuntu-latest
     timeout-minutes: 5

@@ -20,6 +20,8 @@ link:building.html[Building] covers the command-line build, and link:releasing.h
 |`releng/perf` |A generator of large datasets for checking the editor's performance
 |`src/site` |This documentation site, published to GitHub Pages
 |`.github/workflows` |CI build, release, and site/update-site publishing
+|`.github/scripts` |The scripts of the workflows and their tests, which `pytest .github/scripts` runs (on Windows, in Git Bash);
+the tests need `jq`
 |===
 
 == Developing in Eclipse

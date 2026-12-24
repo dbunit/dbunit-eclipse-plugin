@@ -39,6 +39,10 @@ Do these once, before the first release.
 . *Release environment*: Settings > Environments > New environment `release`.
 Optionally add required reviewers so each release waits for approval.
 
+. *Pull requests from workflows*: Settings > Actions > General > Workflow permissions: check
+*Allow GitHub Actions to create and approve pull requests*.
+The *Prepare next development version* workflow needs it.
+
 . *Signing secrets* (on the `release` environment, or as organization secrets shared with the other dbUnit repositories):
 .. `GPG_PRIVATE_KEY`: the ASCII-armored private key of the dbUnit release signing key
 (the same key that signs dbUnit's Maven Central artifacts).
@@ -111,8 +115,20 @@ git tag eclipse-plugin-1.0.0
 git push origin main eclipse-plugin-1.0.0
 ----
 
-. After the release workflow succeeds, prepare the next development version:
-.. Set the next SNAPSHOT version, which is the version of the next open milestone:
+. After the release workflow succeeds, the *Prepare next development version* workflow
+(`.github/workflows/prepare-next-version.yml`) opens the pull request
+"build: Set project version to 1.0.1-SNAPSHOT" and starts *Build any branch* on its branch.
+The next version is the lowest open milestone above the release, or without one, the next patch version.
+Merge the pull request when that build is green, before any other change.
++
+To choose another version, close the pull request, delete its branch, and run the workflow by hand with
+`next-version`.
+The same run raises the development version at any later time.
+With `dry-run`, it only shows the changes.
++
+If the workflow fails, run it again, or make the change by hand:
+
+.. Set the next SNAPSHOT version:
 +
 ----
 mvnw -B org.eclipse.tycho:tycho-versions-plugin:set-version -DnewVersion=1.0.1-SNAPSHOT
