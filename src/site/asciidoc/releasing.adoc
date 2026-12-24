@@ -7,6 +7,8 @@ A release publishes the plugin's p2 repository (Eclipse update site) in two plac
 * A GitHub Release for the tag `eclipse-plugin-VERSION`, with the zipped p2 repository
   `dbunit-eclipse-plugin-VERSION-p2-repository.zip` and its `.sha256` checksum attached.
   The attached zip is the durable copy of each released update site.
+  Its notes are the description and the actions of the release in `src/changes/changes.xml`, followed by the
+  list of merged pull requests.
 * The GitHub Pages site https://dbunit.github.io/dbunit-eclipse-plugin/, where
   `updates/` is a p2 composite repository of every release and `updates/releases/VERSION/`
   holds each release's repository.
@@ -18,7 +20,8 @@ The first of these steps, `.github/scripts/verify-release.sh`, stops the release
 
 * the tag does not match the POM version;
 * the commit is not on `main`;
-* the release in `changes.xml` has no date, description, or actions, or still has `-SNAPSHOT` in its version;
+* the release in `changes.xml` has no date, description, or actions, has an action of an unknown type or
+without text, or still has `-SNAPSHOT` in its version;
 * `project.build.outputTimestamp` is not a UTC time like `2026-10-15T14:30:00Z`, or is not later than the end of
 every successful build of another commit of `main`, a newer commit included.
 

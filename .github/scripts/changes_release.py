@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """
-Checks and edits the release elements of src/changes/changes.xml.
+Reads and edits the release elements of src/changes/changes.xml.
 
 Usage:
     changes_release.py add 1.2.0           Adds the unreleased version 1.2.0-SNAPSHOT as the first release.
     changes_release.py rename 1.2.0 1.3.0  Renames the unreleased version 1.2.0-SNAPSHOT to 1.3.0-SNAPSHOT.
     changes_release.py check 1.2.0         Checks that 1.2.0 has all that a release needs.
+    changes_release.py notes 1.2.0         Prints the release notes of 1.2.0 as Markdown.
 
 An edit changes only the text of the element, so the formatting and the line ends of the file stay.
 """
@@ -21,6 +22,8 @@ SNAPSHOT = "-SNAPSHOT"
 # The rest of a start tag; a quoted value can contain ">".
 ATTRIBUTES = r'(?:[^>"]|"[^"]*")*'
 DATE_FORMAT = "%b %d, %Y"
+# The headings of the release notes, in their order, by the type of the actions.
+HEADINGS = {"add": "Added", "update": "Changed", "fix": "Fixed", "remove": "Removed"}
 
 
 class ChangesError(Exception):
@@ -114,10 +117,40 @@ def check(text, version):
         problems.append(f"the date '{date}' is not one like 'Oct 9, 2026'")
     if not release.get("description", "").strip():
         problems.append("the description is empty")
-    if not release.findall("c:action", NAMESPACE):
+    actions = release.findall("c:action", NAMESPACE)
+    if not actions:
         problems.append("it has no actions")
+    for action in actions:
+        if action.get("type") not in HEADINGS:
+            problems.append(f"an action has the type '{action.get('type')}', not one of {', '.join(HEADINGS)}")
+        if not "".join(action.itertext()).strip():
+            problems.append("an action has no text")
     if problems:
         raise ChangesError(f"The release {version} is not complete: {', '.join(problems)}.")
+
+
+def markdown(text):
+    """Returns the text on one line, with the characters escaped that Markdown would interpret."""
+    escaped = re.sub(r"([\\`*_<\[\]&~])", r"\\\1", " ".join(text.split()))
+    # GitHub links a user for "@name" even behind a backslash; the empty comment prevents it.
+    return escaped.replace("@", "@<!-- -->")
+
+
+def notes(text, version):
+    """Returns the release notes: the description, then the actions by type with their issues."""
+    release = find(text, version)
+    actions = release.findall("c:action", NAMESPACE)
+    sections = [markdown(release.get("description", ""))]
+    for action_type, heading in HEADINGS.items():
+        lines = []
+        for action in actions:
+            if action.get("type") == action_type:
+                issues = re.findall(r"\d+", action.get("issue", ""))
+                references = f" ({', '.join('#' + issue for issue in issues)})" if issues else ""
+                lines.append(f"* {markdown(''.join(action.itertext()))}{references}")
+        if lines:
+            sections.append(f"## {heading}\n\n" + "\n".join(lines))
+    return "\n\n".join(section for section in sections if section) + "\n"
 
 
 def version_argument(value):
@@ -127,7 +160,7 @@ def version_argument(value):
 
 
 def parse_arguments(arguments):
-    parser = argparse.ArgumentParser(description="Checks and edits the release elements of changes.xml.")
+    parser = argparse.ArgumentParser(description="Reads and edits the release elements of changes.xml.")
     parser.add_argument("--file", default="src/changes/changes.xml", help="the changes.xml file")
     commands = parser.add_subparsers(dest="command", required=True)
 
@@ -140,6 +173,9 @@ def parse_arguments(arguments):
 
     check_command = commands.add_parser("check", help="check that a release is complete")
     check_command.add_argument("version", type=version_argument)
+
+    notes_command = commands.add_parser("notes", help="print the release notes as Markdown")
+    notes_command.add_argument("version", type=version_argument)
     return parser.parse_args(arguments)
 
 
@@ -151,6 +187,10 @@ def main(arguments=None):
     try:
         if options.command == "check":
             check(text, options.version)
+            return
+        if options.command == "notes":
+            sys.stdout.reconfigure(encoding="utf-8")
+            sys.stdout.write(notes(text, options.version))
             return
         if options.command == "add":
             new_text = add(text, options.version)

@@ -86,9 +86,51 @@ def test_check_when_the_release_is_incomplete_names_every_problem():
     )
 
 
+def test_check_when_an_action_has_an_unknown_type_fails():
+    with pytest.raises(ChangesError, match="an action has the type 'added', not one of add, update, fix, remove"):
+        changes_release.check(RELEASED.replace('type="add" issue="18"', 'type="added" issue="18"'), "1.1.0")
+
+
+@pytest.mark.parametrize("text", ["", " \n      "])
+def test_check_when_an_action_has_no_text_fails(text):
+    with pytest.raises(ChangesError, match="an action has no text"):
+        changes_release.check(RELEASED.replace(">Move columns.<", f">{text}<"), "1.1.0")
+
+
 def test_check_when_the_version_is_still_a_snapshot_fails():
     with pytest.raises(ChangesError, match="no release 1.2.0, only 1.2.0-SNAPSHOT, 1.1.0, 1.0.1"):
         changes_release.check(UNRELEASED, "1.2.0")
+
+
+def test_notes_when_the_actions_have_several_types_groups_them():
+    actions = """      <action type="fix" issue="21, 22">Keep a comment
+        behind &lt;row&gt; and *_x_*.</action>
+      <action type="add" issue="20">Move tables.</action>
+      <action type="fix">Fix without an issue.</action>
+"""
+    text = RELEASED.replace('      <action dev="jeffjensen" type="add" issue="18"', actions + '      <action type="add" issue="18"')
+    assert changes_release.notes(text, "1.1.0") == """Move rows > columns -> tables.
+
+## Added
+
+* Move tables. (#20)
+* Move columns. (#18)
+
+## Fixed
+
+* Keep a comment behind \\<row> and \\*\\_x\\_\\*. (#21, #22)
+* Fix without an issue.
+"""
+
+
+def test_notes_when_an_action_has_characters_of_markdown_escapes_them():
+    text = RELEASED.replace("Move columns.", r"Support @Test, ~~a~~, \&amp;lt;, `b`, and [c](d).")
+    assert changes_release.notes(text, "1.1.0") == r"""Move rows > columns -> tables.
+
+## Added
+
+* Support @<!-- -->Test, \~\~a\~\~, \\\&lt;, \`b\`, and \[c\](d). (#18)
+"""
 
 
 def test_main_when_the_file_has_crlf_line_ends_writes_them(tmp_path):

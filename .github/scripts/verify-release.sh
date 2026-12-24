@@ -7,7 +7,8 @@
 #     every earlier build of X.Y.Z. A plain X.Y.Z version would give bundles without a qualifier, which
 #     Eclipse orders below those builds and never offers as an update.
 #   - The commit is on main.
-#   - src/changes/changes.xml has the release X.Y.Z with a date, a description, and actions.
+#   - src/changes/changes.xml has the release X.Y.Z with a date, a description, and actions, each with a
+#     known type and a text.
 #   - project.build.outputTimestamp is a UTC time like 2026-10-15T14:30:00Z, and later than the end of every
 #     successful build of another commit of main. Those builds have their build time as the qualifier, and
 #     the nightly update site serves them.
