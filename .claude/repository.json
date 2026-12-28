@@ -1,0 +1,23 @@
+{
+  "repository": "dbunit/dbunit-eclipse-plugin",
+  "project": 6,
+  "commitCheck": "./mvnw -o -q -DskipTests -Dspotbugs.skip -Dmaven.main.skip -Dpmd.skip=true clean verify",
+  "skipRules": ["final-class"],
+  "tipChecks": {
+    "baseline": "./mvnw -B clean verify",
+    "latest": "./mvnw -B clean verify -Platest-target"
+  },
+  "scopeLabels": {
+    "clipboard": "area: clipboard",
+    "dtd": "area: dtd",
+    "editor": "area: editor",
+    "flatxml": "format: flat-xml",
+    "grid": "area: grid",
+    "model": "area: model",
+    "prefs": "area: preferences",
+    "repository": "area: update-site",
+    "source": "area: source",
+    "validation": "area: validation",
+    "wizard": "area: wizard"
+  }
+}
