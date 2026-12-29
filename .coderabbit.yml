@@ -34,16 +34,17 @@ reviews:
         takes a Consumer<IStatus> log sink through its constructor, and the UI bundle passes
         LOG::log. The IDocument is the single source of truth: edits become minimal text edits
         applied to the document, so undo/redo, dirty state, and save come from the Eclipse text
-        infrastructure. Follow CLAUDE.md: "==" not "!=" in an if paired with an else; no "utils" or
-        "helper" package or class names; favor immutability, constructor arguments over setters,
-        and constructor injection; never use Eclipse internal packages (*.internal.*). Public
-        classes and methods need complete-sentence Javadoc ending with a period, including @param,
-        @return, and @throws; an override inherits the Javadoc of the method it overrides. Fix
-        static analysis findings instead of suppressing them: a by-design Error Prone or PMD
-        suppression is @SuppressWarnings on the smallest element with a comment that gives the
-        reason, and a SpotBugs exclusion in src/code-audit-rules/spotbugs-exclude.xml names the
-        class, the field, and the pattern, with the reason. New files start with the dbUnit LGPL
-        license header used by the existing sources.
+        infrastructure. Follow CLAUDE.md: "==" not "!=" in an if paired with an else; no "utils",
+        "helper", or "support" package or class names; favor immutability, constructor arguments
+        over setters, and constructor injection; never use Eclipse internal packages
+        (*.internal.*). Public classes and methods need complete-sentence Javadoc ending with a
+        period, including @param, @return, and @throws; an override inherits the Javadoc of the
+        method it overrides. Fix static analysis findings instead of suppressing them: a by-design
+        Error Prone or PMD suppression is @SuppressWarnings on the smallest element with a comment
+        that gives the reason, and a SpotBugs exclusion in
+        src/code-audit-rules/spotbugs-exclude.xml names the class, the field, and the pattern, with
+        the reason. New files start with the dbUnit LGPL license header used by the existing
+        sources.
     - path: "bundles/org.dbunit.eclipse.dataset.ui/src/main/java/**"
       instructions: >-
         The multi-page editor (Tables page with Nebula NatTable grids, Source page), commands,
@@ -57,15 +58,15 @@ reviews:
         or @noreference contrary to their restriction. Log through Eclipse's ILog, not a logging
         framework, and the Logger field comes first: private static final ILog LOG =
         ILog.of(ClassName.class). Follow CLAUDE.md: "==" not "!=" in an if paired with an else; no
-        "utils" or "helper" package or class names; favor immutability, constructor arguments over
-        setters, and constructor injection. Public classes and methods need complete-sentence
-        Javadoc ending with a period, including @param, @return, and @throws; an override inherits
-        the Javadoc of the method it overrides. Fix static analysis findings instead of
-        suppressing them: a by-design Error Prone or PMD suppression is @SuppressWarnings on the
-        smallest element with a comment that gives the reason, and a SpotBugs exclusion in
-        src/code-audit-rules/spotbugs-exclude.xml names the class, the field, and the pattern,
-        with the reason. New files start with the dbUnit LGPL license header used by the existing
-        sources.
+        "utils", "helper", or "support" package or class names; favor immutability, constructor
+        arguments over setters, and constructor injection. Public classes and methods need
+        complete-sentence Javadoc ending with a period, including @param, @return, and @throws; an
+        override inherits the Javadoc of the method it overrides. Fix static analysis findings
+        instead of suppressing them: a by-design Error Prone or PMD suppression is
+        @SuppressWarnings on the smallest element with a comment that gives the reason, and a
+        SpotBugs exclusion in src/code-audit-rules/spotbugs-exclude.xml names the class, the field,
+        and the pattern, with the reason. New files start with the dbUnit LGPL license header used
+        by the existing sources.
     - path: "bundles/org.dbunit.eclipse.dataset.core/src/test/java/**"
       instructions: >-
         Plain JUnit Jupiter tests that maven-surefire-plugin runs without OSGi; the parity tests
