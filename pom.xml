@@ -43,7 +43,7 @@
     <errorProneVersion>2.53.0</errorProneVersion>
 
     <!-- Maven plugin versions -->
-    <asciidoctorMavenPluginVersion>3.2.0</asciidoctorMavenPluginVersion>
+    <asciidoctorMavenPluginVersion>3.3.0</asciidoctorMavenPluginVersion>
     <changesPluginVersion>3.0.0-M3</changesPluginVersion>
     <compilerPluginVersion>3.16.0</compilerPluginVersion>
     <pmdPluginVersion>3.28.0</pmdPluginVersion>
@@ -51,8 +51,8 @@
     <resourcesPluginVersion>3.5.0</resourcesPluginVersion>
     <sitePluginVersion>3.22.0</sitePluginVersion>
     <spotbugsMavenPluginVersion>4.10.4.1</spotbugsMavenPluginVersion>
-    <surefirePluginVersion>3.6.1</surefirePluginVersion>
-    <versionsMavenPluginVersion>2.23.0</versionsMavenPluginVersion>
+    <surefirePluginVersion>3.7.0</surefirePluginVersion>
+    <versionsMavenPluginVersion>2.26.0</versionsMavenPluginVersion>
   </properties>
 
   <scm>
